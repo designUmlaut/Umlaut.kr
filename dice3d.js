@@ -239,6 +239,7 @@ function topFaceQuaternion(rotation) {
   return yaw.multiply(toUp);
 }
 
+const LANDING_TOP = 5, LANDING_FRONT = 1;   // 랜딩 페이지 주사위의 윗면·정면 숫자(밝기는 윗면 숫자를 따름)
 let root, dice, mixer, action, clipDuration = 0;
 let currentRoll = null, faceQuaternion = new THREE.Quaternion(), previousQuaternion = new THREE.Quaternion();
 
@@ -263,6 +264,13 @@ async function load() {
   clipDuration = clip.duration;
   mixer.setTime(clipDuration - 1e-4);
   faceQuaternion = topFaceQuaternion(diceRotation);
+  if (LANDING_VIEW) {
+    // 제품 상세 화면에서 굴려 멈춘 자세와 같게: 윗면 5, 정면(카메라 쪽) 1.
+    const basis = (up, front) => new THREE.Matrix4().makeBasis(up.clone().cross(front), up, front);
+    const model = basis(new THREE.Vector3(...GLB_FACE_DIRECTIONS[LANDING_TOP]), new THREE.Vector3(...GLB_FACE_DIRECTIONS[LANDING_FRONT]));
+    const pose = basis(UP, SCREEN_BACK.clone().negate().normalize()).multiply(model.transpose());
+    faceQuaternion = root.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(new THREE.Quaternion().setFromRotationMatrix(pose));
+  }
   dice.quaternion.copy(faceQuaternion);
   // 주사위 실제 모양(둥근 모서리)의 가장 먼 점까지 거리: 화면에 조금이라도 보이는지 판단할 때 씁니다.
   dice.updateWorldMatrix(true, true);
@@ -488,6 +496,17 @@ function render() {
   const drawn = renderer.getSize(new THREE.Vector2());
   if (drawn.x !== innerWidth || drawn.y !== innerHeight) resize();
   updateLook();
+  if (LANDING_VIEW) {
+    mixer.setTime(clipDuration - 1e-4);
+    dice.quaternion.copy(faceQuaternion);
+    stage.position.set(-restCenter.x, DICE_SIZE / 2 - restCenter.y, -restCenter.z);
+    stage.scale.setScalar(1);
+    updateCamera();
+    applyLampLevel((LANDING_TOP - 1) / 5);
+    updateCatalogLook();
+    renderWithBacklight(1);
+    return;
+  }
   // 새로 굴리기 시작했으면, 이번 결과 면에 맞는 자세를 모델에 미리 돌려 둡니다.
   if (throwState && throwState !== currentRoll) {
     currentRoll = throwState;
@@ -849,14 +868,7 @@ function startShop(restart = false, keepFace = false) {
   diceScreenShift[0] = shopRoomShift;
   lastShopSize = innerWidth + 'x' + innerHeight;
 }
-// 띠 가운데 로고: Shop 화면에서는 Shop 시작 상태로 돌아갑니다(Memo 화면은 이미 시작 화면입니다).
-// 제품 상세 화면에서 누르면 제품 목록으로 돌아갑니다.
-document.getElementById('homeLogo').addEventListener('click', () => {
-  if (!shopMode || !wasShop || (shopCatalog && !catalogDetail)) return;
-  tipState = null; drag = null; heldLift = 0;
-  document.body.style.cursor = '';
-  openCatalog();
-});
+// The header logo is a native link to the top-level home page.
 
 // 제품 상세 화면(웹: 구매 패널 화면, 휴대폰: 큰 칸 상세 화면): 왼쪽 위 Memo 버튼이 'Shop' 버튼이 되어, 누르면 먼저 제품 목록으로 돌아갑니다(목록에서는 다시 Memo).
 const modeMemo = document.getElementById('memoButton');
@@ -1147,6 +1159,11 @@ function updateShop() {
   // 두 번 구르는 동안(예: 3 → 4)에는 중간에 잠깐 윗면에 오는 숫자의 빛으로 바뀌지 않고, 도착할 숫자의 빛으로 바로 옮겨 갑니다(배경이 깜빡이지 않게).
   const glowTarget = shopCatalog && !catalogRolled && !catalogDetail ? 0 : ((catalogDetail && detailTarget || currentTopFace()) - 1) / 5;
   if (!throwState && diceVisible) shownGlow += (glowTarget - shownGlow) * (1 - Math.exp(-dt / 380));
+  updateShopPanel();
+  applyLampLevel(shownGlow);
+}
+
+function applyLampLevel(shownGlow) {
   // 윗면 1의 밝기(emissiveIntensity 1, 속 광원 2.2)에서 시작해 6으로 갈수록 훨씬 밝아집니다.
   // 배경은 단계 그대로(diceGlowLevel), 주사위 밝기는 윗면 3~6에서 같은 만큼(0.1단계) 낮춰 씁니다.
   // 2(0.2)와 3(0.4) 사이에서 서서히 내려가므로, 3 이상도 늘 2보다는 밝습니다(3 → 0.3, 6 → 0.9).
@@ -1159,7 +1176,6 @@ function updateShop() {
   ACRYLIC.emissiveIntensity = 1 + 0.5 * diceLevel;
   // 윗면 1(조명 꺼짐): 미색 아이보리 패널과 새틴 금속(덜 반짝이는 은은한 광)으로 보입니다. 2 이상으로 가면 부드럽게 원래대로.
   const off = 1 - THREE.MathUtils.smoothstep(shownGlow, 0, 0.2);
-  updateShopPanel();
   OFF_LOOK.value = off;
   FROST_MILK.value = OFF_FROST.milk; FROST_RIM.value = OFF_FROST.rim; FROST_SEE.value = OFF_FROST.seeThrough;
   // 뒤가 비치려면 투명 재질이어야 합니다(비침이 있을 때만 켬).

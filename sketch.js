@@ -29,13 +29,19 @@ let diceViewScale = viewScaleFor(innerWidth, innerHeight) || 1;
 // 휴대폰(폭 600px 이하)에서는 화면이 열리면 주사위를 이 비율로 줄여 왼쪽 아래 구석에 둡니다.
 const PHONE_DOCK_SCALE = .55;
 // Shop 화면: 흰 배경에 툰 셰이딩 없는 실물 주사위만 놓입니다. shopProgress는 배경이 바뀌는 정도(0 → 1)입니다.
-let shopMode = false;
+const LANDING_VIEW = new URLSearchParams(location.search).get('view') === 'landing';
+// 랜딩 배경: 바깥 페이지(index.html)의 버튼이 window.landingBg를 'white' 또는 'room'으로 바꾸면 부드럽게 넘어갑니다(1: 흰 배경, 0: 회색 빛 배경).
+window.landingBg = new URLSearchParams(location.search).get('bg');
+let landingWhite = LANDING_VIEW && window.landingBg === 'white' ? 1 : 0;
+const LANDING_DICE_SCALE = 1.5;   // 랜딩 페이지의 주사위 크기(제품 상세 화면의 몇 배인지)
+const INITIAL_SHOP = LANDING_VIEW || new URLSearchParams(location.search).get('view') === 'shop';
+let shopMode = INITIAL_SHOP;
 // Shop 제품 목록: Shop에 들어오면 먼저 보이고, 람페 칸을 누르면 지금의 제품 상세 화면으로 넘어갑니다.
-let shopCatalog = false, catalogProgress = 0, catalogScale = 1;
+let shopCatalog = INITIAL_SHOP && !LANDING_VIEW, catalogProgress = shopCatalog ? 1 : 0, catalogScale = 1;
 // [테스트] 휴대폰: 목록에서 람페를 누르면 큰 칸 하나(사진 영역 + 이름·가격 + 인용문)로 보는 상세 화면
 let catalogDetail = false;
 const CATALOG_DICE = 0.32;   // 목록 칸의 사진 영역 폭에 대한 주사위 한 변의 비율
-let shopProgress = 0;
+let shopProgress = INITIAL_SHOP ? 1 : 0;
 // Shop 화면에서 주사위가 안쪽(뒤)으로 갈수록 작아지는 비율. 그림자 크기도 함께 맞춥니다(dice3d.js가 정합니다).
 let diceDepthScale = 1;
 // Shop 주사위의 밝기 단계(0: 윗면 1 → 1: 윗면 6). 밝을수록 방이 어두워지고 바닥에 따뜻한 빛이 번집니다(dice3d.js가 정합니다).
@@ -232,13 +238,20 @@ function supportHeight() {
 
 function draw() {
   if (!assetsReady) return;
+  // 랜딩 페이지: 제품 상세 화면과 같은 방·바닥·그림자를 그리고, 주사위만 바깥 페이지(index.html)의 스크롤을 따라 옮깁니다. 빛 웅덩이는 화면 가운데에 그대로 있습니다.
+  if (LANDING_VIEW) {
+    shopRoomShiftY = shopRoomGoalY = window.landingShiftY || 0;
+    const goal = window.landingBg === 'white' ? 1 : 0;
+    landingWhite = lerp(landingWhite, goal, 1 - Math.exp(-Math.min(deltaTime, 100) / 150));
+    if (Math.abs(landingWhite - goal) < .002) landingWhite = goal;
+  }
   updateThrow();
   shopProgress = lerp(shopProgress, shopMode ? 1 : 0, 1 - Math.exp(-Math.min(deltaTime, 100) / 120));
   if (Math.abs(shopProgress - (shopMode ? 1 : 0)) < .001) shopProgress = shopMode ? 1 : 0;
   // Shop 화면의 방: 기본 배경색은 푸른 기가 살짝 도는 어두운 회색(8%)이고, 빛 웅덩이 가운데는 밝은 색(97%)입니다.
   // 화면 안쪽의 실제 색은 아래 바닥 셰이더가 정하고, 여기 배경색은 바닥이 닿지 않는 곳과 같은 기본 배경색입니다.
-  const roomDark = color(`hsl(${SHOP_ROOM_HUE}, ${SHOP_ROOM_SAT}%, 8%)`);
-  const roomLight = color(`hsl(${SHOP_ROOM_HUE}, ${SHOP_ROOM_SAT}%, 97%)`);
+  const roomDark = lerpColor(color(`hsl(${SHOP_ROOM_HUE}, ${SHOP_ROOM_SAT}%, 8%)`), color(255), landingWhite);
+  const roomLight = lerpColor(color(`hsl(${SHOP_ROOM_HUE}, ${SHOP_ROOM_SAT}%, 97%)`), color(255), landingWhite);
   const off = lightOff(diceGlowLevel);
   const sceneColor = lerpColor(color('#121212'), lerpColor(roomDark, roomLight, off), shopProgress);
   background(sceneColor);
@@ -258,7 +271,7 @@ function draw() {
   const poolCenter = diceScreenCenter || [width / 2, height / 2];
   // 제품 목록에서는 빛 웅덩이를 칸 크기에 맞춰 줄입니다.
   const catalogCell = document.querySelector('.catalog-window');
-  const poolRadius = lerp(Math.min(width, height) * lerp(POOL_RADIUS_MIN, POOL_RADIUS_MAX, diceGlowLevel), (catalogCell ? catalogCell.offsetWidth : 0) * 0.55 || 1, catalogProgress);
+  const poolRadius = lerp((LANDING_VIEW ? height : Math.min(width, height)) * lerp(POOL_RADIUS_MIN, POOL_RADIUS_MAX, diceGlowLevel), (catalogCell ? catalogCell.offsetWidth : 0) * 0.55 || 1, catalogProgress);
   // Shop 안내 글자색: 안내 문구 자리의 실제 배경 밝기(바닥 셰이더와 같은 계산)를 보고, 늘 읽히는 색을 고릅니다.
   const hint = document.querySelector('.shop-hint');
   const hintBox = hint && shopMode ? hint.getBoundingClientRect() : null;   // position: fixed라 offsetParent로는 표시 여부를 알 수 없습니다.
@@ -294,7 +307,7 @@ function draw() {
   if (Math.abs(catalogProgress - (shopCatalog ? 1 : 0)) < .001) catalogProgress = shopCatalog ? 1 : 0;
   const catalogWindow = document.querySelector('.catalog-window');
   if (shopCatalog && catalogWindow && catalogWindow.offsetWidth) catalogScale = catalogWindow.offsetWidth * CATALOG_DICE / DICE_SIZE;
-  const viewScale = lerp(viewScaleFor(width, height) * (docked ? lerp(1, PHONE_DOCK_SCALE, writingViewProgress) : 1), catalogScale, catalogProgress);
+  const viewScale = lerp(viewScaleFor(width, height) * (docked ? lerp(1, PHONE_DOCK_SCALE, writingViewProgress) : 1), catalogScale, catalogProgress) * (LANDING_VIEW ? LANDING_DICE_SCALE : 1);
   diceViewScale = viewScale;
   const halfSize = DICE_SIZE * viewScale * .78;
   const targetX = lollingWorld ? lollingWorld.dice.position.x : docked ? halfSize + 16 : Math.max(width * .082, halfSize + 20) + 30; //오른쪽으로 30위
@@ -337,7 +350,7 @@ function draw() {
     floorShader.setUniform('uMemo', colorVec(color('#121212')));
     floorShader.setUniform('uDark', colorVec(roomDark));
     floorShader.setUniform('uLight', colorVec(roomLight));
-    floorShader.setUniform('uWarm', colorVec(color(`hsl(${SHOP_GLOW_HUE}, ${SHOP_GLOW_SAT + 20}%, 72%)`)));
+    floorShader.setUniform('uWarm', colorVec(color(`hsl(${SHOP_GLOW_HUE}, ${SHOP_GLOW_SAT + 20}%, ${lerp(72, 84, landingWhite)}%)`)));
     plane(FLOOR_SIZE, FLOOR_SIZE);
     resetShader();
   } else {

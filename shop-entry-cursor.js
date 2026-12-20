@@ -2,7 +2,7 @@ const shopButton = document.getElementById('shopButton');
 const root = document.documentElement;
 const arrow = document.createElement('img');
 arrow.className = 'shop-entry-arrow';
-arrow.src = 'assets/cursors/handdrawn-arrow.svg';
+arrow.src = 'assets/cursors/custom-cursor-outlined.svg?v=5';
 arrow.alt = '';
 
 let pressed = false;

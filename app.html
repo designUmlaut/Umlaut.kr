@@ -108,7 +108,7 @@
   <script src="seed-notes.js?v=3"></script>
   <script src="writing.js?v=dice-9"></script>
   <script src="p5.min.js"></script>
-  <script src="sketch.js?v=arrow-restored-1"></script>
+  <script src="sketch.js?v=landing-bg-switch-1"></script>
   <script src="notes.js?v=notes-drag-4"></script>
   <link rel="stylesheet" href="remember.css?v=5-haas">
   <script src="remember.js?v=2"></script>
@@ -123,12 +123,25 @@
 <link rel="stylesheet" href="ui-style.css?v=btnText2">
 <!-- 3D 주사위: Blender에서 만든 GLB 모델과 굴림 애니메이션을 three.js로 그립니다. -->
 <script type="importmap">{ "imports": { "three": "./lib/three/three.module.min.js", "three/addons/": "./lib/three/addons/" } }</script>
-<script type="module" src="dice3d.js?v=117-detail-roll2-m"></script>
-<link rel="stylesheet" href="cursor.css?v=arrow-restored-1">
-<script defer src="shop-entry-cursor.js?v=arrow-restored-1"></script>
+<script type="module" src="dice3d.js?v=121-landing-detail-look"></script>
+<link rel="stylesheet" href="cursor.css?v=native-1">
 <script defer src="cart.js?v=4"></script>
+<style>
+  body.is-landing { background: #121212; }
+  body.is-landing.is-landing-white { background: #fff; }
+  body.is-landing > :not(main):not(canvas):not(script) { display: none !important; }
+</style>
 </head>
 <body>
+  <script>
+    // Set the route before any visible content is parsed, not after window.load.
+    const initialView = new URLSearchParams(location.search).get('view');
+    if (initialView === 'landing') document.body.classList.add('is-shop', 'is-landing');
+    if (initialView === 'landing' && new URLSearchParams(location.search).get('bg') === 'white') document.body.classList.add('is-landing-white');
+    if (initialView === 'shop') {
+      document.body.classList.add('is-shop', 'shop-catalog', 'top-band-light');
+    }
+  </script>
   <!-- 화면 이름표: 열린 화면에 따라 왼쪽 위 구석에 표시됩니다(시작 화면에서는 숨김). -->
   <div id="viewLabel" aria-hidden="true"></div>
   <main></main>
@@ -141,7 +154,7 @@
   <!-- 화면 전환: 시작 화면 ↔ Shop(흰 배경의 실물 주사위) -->
   <button id="shopButton" class="glass-button mode-shop" type="button">Shop</button>
   <button id="memoButton" class="glass-button mode-memo" type="button">Memo</button>
-  <button id="studioButton" class="glass-button mode-studio" type="button">studio</button>
+  <button id="studioButton" class="glass-button mode-studio" type="button">memo</button>
   <section class="shop-hint" aria-label="Shop 사용 안내">
     <!-- hint-wide는 데스크톱 문구, hint-phone은 휴대폰 문구입니다(휴대폰은 위로 굴리면 구매 패널이 올라옵니다). -->
     <p class="ko" lang="ko"><span class="hint-wide">주사위를 잡고 밀어서 굴려보세요.<br>위로 힘껏 들어 올렸다 놓으면 던져져요.</span><span class="hint-phone">주사위를 잡고 위로 굴려보세요.</span></p>
@@ -187,7 +200,7 @@
   </section>
   <!-- Shop 구매 패널: 주사위가 처음 자리보다 왼쪽 칸으로 가면 열리고, 한 칸 더 왼쪽으로 가면 사진이 보이도록 넓어집니다(문구는 임시). -->
   <div class="top-band">
-    <button id="homeLogo" class="top-band-home" type="button" aria-label="WÜRFEL 현재 화면의 처음으로 돌아가기"><img class="logo-graphic" src="assets/Graphic%20Logo_variable_re.png" alt=""><img class="logo-brand" src="assets/Brand_Logo.png" alt=""></button>
+    <a id="homeLogo" class="top-band-home" href="index.html" target="_top" aria-label="WÜRFEL 첫 화면으로 돌아가기"><img class="logo-graphic" src="assets/Graphic%20Logo_variable_re.png" alt=""><img class="logo-brand" src="assets/Brand_Logo.png" alt=""></a>
     <!-- 장바구니(Shop 화면, 데스크톱·휴대폰): 아이콘의 빨간 숫자는 담은 개수입니다. -->
     <button id="cartButton" class="cart-button" type="button" aria-label="장바구니" aria-expanded="false" aria-controls="cartPopover">
       <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 3.5h2.6l2.3 11.2h11.2l2-8H6.2"/><circle cx="9" cy="19.2" r="1.3"/><circle cx="17.2" cy="19.2" r="1.3"/></svg>
