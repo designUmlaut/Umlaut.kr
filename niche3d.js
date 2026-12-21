@@ -1,6 +1,6 @@
 // Niche 니체: 제품 목록의 두 번째 칸에 그리는 링 제본 메모패드(3D, 배경 없음).
 // - 표지는 memopad_cover_B.stl(지름 100mm, 물결 무늬 돔)을 줄여 담은 assets/models/niche-cover.bin을 씁니다.
-// - 속지는 지름 100mm 둥근 종이(크림색·흰색·회색 카드)를 겹쳐 쌓고, 표지 위쪽 구멍(지름 12mm)으로 금속 링을 꿰었습니다.
+// - 속지는 지름 100mm 둥근 종이(크림색·흰색·회색 카드)를 겹쳐 쌓고, 표지 위쪽 구멍(지름 12mm)으로 스틸 와이어 링을 꿰었습니다.
 // - 데스크톱은 칸에 마우스를 올리면, 휴대폰은 칸을 누르면 속지가 링을 축으로 부채꼴처럼 펼쳐집니다.
 import * as THREE from 'three';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -95,17 +95,86 @@ if (holder) {
     return { pivot, angle: 0, target: t * FAN_MAX * (1 + 0.04 * Math.sin(i * 2.3)), tau: 120 + i * 14 };
   });
 
-  // 금속 링: 구멍을 지나 뒤쪽으로 비스듬히 누운 고리.
-  const RING_R = 10.5, RING_TILT = THREE.MathUtils.degToRad(48);
-  const ringY = -stack / 2 + 2;
-  const ring = new THREE.Mesh(
-    new THREE.TorusGeometry(RING_R, 0.75, 20, 120),
-    new THREE.MeshStandardMaterial({ color: 0xb9b9b9, metalness: 1, roughness: 0.28 })
-  );
-  ring.rotation.y = Math.PI / 2;                        // 고리 면이 앞뒤(구멍 방향)로 서도록
-  ring.position.set(HOLE.x, ringY + RING_R * Math.sin(RING_TILT), HOLE.z - RING_R * Math.cos(RING_TILT));
-  ring.castShadow = true;
-  pad.add(ring);
+  // 스틸 와이어 링: 여섯 가닥을 꼰 와이어가 구멍을 지나 표지 위로 나온 뒤, 완만하게 내려와 바닥에 놓였다가 속지 밑으로 들어갑니다.
+  const WIRE = {
+    radius: 24.1,           // 고리 가운데 선의 반지름(mm). 굵기를 더한 바깥 지름이 실제 치수 50mm(노트 지름 100mm의 절반)입니다
+    lean: 0.12,             // 고리가 놓인 방향: 0이면 화면 바로 위, 클수록 오른쪽으로 기웁니다
+    thick: 0.9,             // 와이어 반지름(mm)
+    turns: 18,              // 꼬임 수
+    clasp: 146,             // 잠금 부속의 자리(구멍에서 오른쪽으로 고리를 따라 잰 각도)
+  };
+  // 고리를 따라가는 높이: [구멍에서 잰 각도, 표지 아래면 기준 높이(mm)]. 펼친 속지를 뚫지 않도록 맞춘 값입니다.
+  const WIRE_HEIGHT = [[-13, -12.4], [13, 7.2], [32, 6.6], [48, 1.8], [64, -1], [80, -3], [104, -5.3], [128, -7.1], [150, -8.5], [175, -9], [240, -10.3], [296, -10.4], [312, -12.4], [347, -12.4]];
+  const wireHeight = a => {
+    const at = v => { const k = Math.max(1, WIRE_HEIGHT.findIndex(p => p[0] >= v)), [a0, y0] = WIRE_HEIGHT[k - 1], [a1, y1] = WIRE_HEIGHT[k]; return y0 + (y1 - y0) * (v - a0) / (a1 - a0); };
+    let sum = 0;
+    for (let d = -4; d <= 4; d++) sum += at(((a + d + 13 + 720) % 360) - 13);   // 앞뒤를 평균 내어 꺾이는 곳을 둥글립니다.
+    return sum / 9;
+  };
+  const wireOut = new THREE.Vector3(WIRE.lean, 0, -1).normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), -YAW);
+  const wireSide = new THREE.Vector3(-wireOut.z, 0, wireOut.x);
+  const wirePoint = a => {
+    const t = THREE.MathUtils.degToRad(a);
+    return new THREE.Vector3(HOLE.x, wireHeight(a), HOLE.z).addScaledVector(wireSide, WIRE.radius * Math.sin(t)).addScaledVector(wireOut, WIRE.radius * (1 - Math.cos(t)));
+  };
+  const wireCurve = new THREE.CatmullRomCurve3(Array.from({ length: 180 }, (_, i) => wirePoint(i * 2)), true);
+  // 스틸 재질: 회색 방에 띠조명 두 줄을 켠 반사 환경을 링에만 씁니다. 중간 회색 바탕에 좁고 밝은 반사가 생겨 금속으로 보입니다.
+  const steelRoom = new THREE.Scene();
+  steelRoom.add(new THREE.Mesh(new THREE.BoxGeometry(10, 10, 10), [0x2c2d30, 0xa2a4a8, 0xaaacb0, 0x1c1d1f, 0x3a3b3e, 0x8a8c90].map(c => wall(c, 1))));
+  const strip = (w, h, gain, x, y, z) => {
+    const lamp = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffffff).multiplyScalar(gain), side: THREE.DoubleSide }));
+    lamp.position.set(x, y, z); lamp.lookAt(0, 0, 0); steelRoom.add(lamp);
+  };
+  strip(1.6, 7, 5, -3.2, 3.6, -1.4);   // 왼쪽 위: 주광과 같은 쪽의 밝은 띠
+  strip(0.7, 6, 2.2, 3.6, 2.6, 1.6);   // 오른쪽 아래: 가장자리에 도는 약한 띠
+  const steel = new THREE.MeshStandardMaterial({
+    color: 0xc0c3c7,
+    metalness: 1, roughness: 0.24, envMap: pmrem.fromScene(steelRoom, 0.01).texture, envMapIntensity: 2.6,   // 클수록 밝은 은회색
+  });
+  // 꼰 가닥: 가운데 심 하나와 그 둘레를 나선으로 도는 여섯 가닥.
+  function strandGeometry(offset, radius, phase) {
+    const along = 1000, around = 8, position = [], normal = [], index = [];
+    const T = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3(), P = new THREE.Vector3(), O = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+    for (let i = 0; i < along; i++) {
+      const u = i / along, twist = phase + u * WIRE.turns * Math.PI * 2;
+      wireCurve.getPoint(u, P); wireCurve.getTangent(u, T);
+      A.crossVectors(T, up).normalize(); B.crossVectors(A, T);
+      P.addScaledVector(A, Math.cos(twist) * offset).addScaledVector(B, Math.sin(twist) * offset);
+      for (let k = 0; k < around; k++) {
+        const w = k / around * Math.PI * 2;
+        O.copy(A).multiplyScalar(Math.cos(w)).addScaledVector(B, Math.sin(w));
+        position.push(P.x + O.x * radius, P.y + O.y * radius, P.z + O.z * radius); normal.push(O.x, O.y, O.z);
+        const a = i * around + k, b = i * around + (k + 1) % around, c = ((i + 1) % along) * around + k, d = ((i + 1) % along) * around + (k + 1) % around;
+        index.push(a, b, c, b, d, c);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
+    geo.setIndex(index);
+    return geo;
+  }
+  const wire = new THREE.Group();
+  const strand = WIRE.thick * 0.36;
+  wire.add(new THREE.Mesh(strandGeometry(0, strand, 0), steel));
+  for (let k = 0; k < 6; k++) wire.add(new THREE.Mesh(strandGeometry(WIRE.thick - strand, strand, k * Math.PI / 3), steel));
+  // 잠금 부속: 가운데는 빗금 무늬(널링)를 새긴 돌림 통, 양 끝은 매끈한 통.
+  const clasp = new THREE.Group();
+  const barrel = new THREE.CylinderGeometry(2.75, 2.75, 7, 144, 56, true), spots = barrel.attributes.position;
+  for (let i = 0; i < spots.count; i++) {
+    const x = spots.getX(i), y = spots.getY(i), z = spots.getZ(i), w = Math.atan2(z, x) * 9, v = y * 3.3;
+    const cut = Math.min(Math.abs(Math.sin(w + v)), Math.abs(Math.sin(w - v))), k = 1 - 0.09 * (1 - Math.min(1, cut * 2)) - (Math.abs(y) > 3.3 ? 0.06 : 0);
+    spots.setXYZ(i, x * k, y, z * k);
+  }
+  barrel.computeVertexNormals();
+  clasp.add(new THREE.Mesh(barrel, steel));
+  const sleeve = new THREE.LatheGeometry([[0, -6.9], [1.9, -6.9], [2.2, -6.6], [2.2, -3.7], [1.9, -3.5], [1.9, 3.5], [2.2, 3.7], [2.2, 6.6], [1.9, 6.9], [0, 6.9]].map(p => new THREE.Vector2(...p)), 48);
+  clasp.add(new THREE.Mesh(toCreasedNormals(sleeve, 0.6), steel));
+  clasp.position.copy(wirePoint(WIRE.clasp)).lerp(new THREE.Vector3(HOLE.x, wireHeight(WIRE.clasp), HOLE.z).addScaledVector(wireOut, WIRE.radius), 0.02);   // 곧은 통이 휜 와이어의 가운데에 오도록 살짝 안쪽으로
+  clasp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), wirePoint(WIRE.clasp + 6).sub(wirePoint(WIRE.clasp - 6)).normalize());
+  wire.add(clasp);
+  wire.traverse(part => { if (part.isMesh) part.castShadow = part.receiveShadow = true; });
+  pad.add(wire);
 
   // 표지(STL): 정수로 줄여 담은 꼭짓점과 삼각형 번호를 읽어 그립니다.
   let ready = false;
@@ -170,9 +239,13 @@ if (holder) {
     contact: [0.08, 6],     // 바닥과 맞닿은 둘레의 옅은 그늘: 진하기, 번지는 폭(mm)
   };
   const DISCS = PAGES.length + 1;
+  // 와이어 고리의 그림자: 고리를 짧은 토막으로 나눠, 토막마다 바닥에서 뜬 높이만큼 밀리고 퍼지게 합니다.
+  const WIRE_DOTS = 60, TOP = stack + 12.1;
+  const wireDots = Array.from({ length: WIRE_DOTS }, (_, i) => wirePoint(i * 360 / WIRE_DOTS));
   const shadowMap = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false });
   const shadowUniforms = {
     uDiscs: { value: Array.from({ length: DISCS }, () => new THREE.Vector3()) },   // 원의 중심(x, z)과 뻗는 비율
+    uWire: { value: Array.from({ length: WIRE_DOTS }, (_, i) => new THREE.Vector4(0, 0, 0, Math.abs(i * 360 / WIRE_DOTS - WIRE.clasp) < 14 ? 2.4 : WIRE.thick)) },   // 자리(x, z), 높이(0~1), 굵기
     uView: { value: new THREE.Vector2(1, 1) },
     uReach: { value: new THREE.Vector2(...SHADOW.reach) }, uBlur: { value: new THREE.Vector2(...SHADOW.blur) },
     uDark: { value: new THREE.Vector2(...SHADOW.dark) }, uContact: { value: new THREE.Vector2(...SHADOW.contact) },
@@ -183,6 +256,7 @@ if (holder) {
     fragmentShader: `
       varying vec2 vAt;
       uniform vec3 uDiscs[${DISCS}];
+      uniform vec4 uWire[${WIRE_DOTS}];
       uniform vec2 uView, uReach, uBlur, uDark, uContact;
       const float R = ${PAGE_R.toFixed(1)};
       void main() {
@@ -197,6 +271,14 @@ if (holder) {
             float cover = smoothstep(-soft, soft, R - length(from - uReach * t));
             shade = max(shade, cover * mix(uDark.x, uDark.y, t));
           }
+        }
+        for (int i = 0; i < ${WIRE_DOTS}; i++) {
+          vec4 a = uWire[i], b = uWire[i == ${WIRE_DOTS - 1} ? 0 : i + 1];
+          vec2 p = a.xy + uReach * a.z, along = b.xy + uReach * b.z - p;
+          float u = clamp(dot(at - p, along) / max(dot(along, along), 1e-4), 0.0, 1.0);
+          float high = mix(a.z, b.z, u), thick = mix(a.w, b.w, u), soft = 0.7 + 16.0 * high;
+          float line = 1.0 - smoothstep(max(0.0, thick - soft), thick + soft, length(at - p - along * u));
+          shade = max(shade, uDark.x * 1.15 * line * min(1.0, thick * 1.5 / soft));
         }
         float contact = uContact.x * exp(-max(near, 0.0) / uContact.y);
         gl_FragColor = vec4(1.0 - (1.0 - shade) * (1.0 - contact), 0.0, 0.0, 1.0);
@@ -228,6 +310,10 @@ if (holder) {
     pages.forEach((page, i) => {
       page.pivot.localToWorld(spot.set(0, 0, -HOLE.z));
       shadowUniforms.uDiscs.value[i + 1].set(spot.x, spot.z, 0.72 * (1 - i / PAGES.length));   // 아래 장일수록 바닥에 가까워 짧게
+    });
+    wireDots.forEach((dot, i) => {
+      pad.localToWorld(spot.copy(dot));
+      const w = shadowUniforms.uWire.value[i]; w.x = spot.x; w.y = spot.z; w.z = Math.max(0, spot.y - WIRE.thick) / TOP;
     });
     renderer.setRenderTarget(shadowMap);
     renderer.render(shadowScene, camera);
