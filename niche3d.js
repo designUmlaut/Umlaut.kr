@@ -1,7 +1,8 @@
 // Niche 니체: 제품 목록의 두 번째 칸에 그리는 링 제본 메모패드(3D, 배경 없음).
 // - 표지는 memopad_cover_B.stl(지름 100mm, 물결 무늬 돔)을 줄여 담은 assets/models/niche-cover.bin을 씁니다.
 // - 속지는 지름 100mm 둥근 종이(크림색·흰색·회색 카드)를 겹쳐 쌓고, 표지 위쪽 구멍(지름 12mm)으로 스틸 와이어 링을 꿰었습니다.
-// - 데스크톱은 칸에 마우스를 올리면, 휴대폰은 칸을 누르면 속지가 링을 축으로 부채꼴처럼 펼쳐집니다.
+// - 데스크톱은 칸에 마우스를 올리면 속지가 링을 축으로 부채꼴처럼 펼쳐집니다. 칸을 누르면 상세 화면이 열립니다(niche-detail.js).
+// - 같은 3D 화면을 목록 칸과 상세 화면이 번갈아 씁니다(window.nicheView.mount).
 import * as THREE from 'three';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -202,31 +203,49 @@ if (holder) {
   });
 
   // ── 펼치기 ──
-  let open = false;
+  let fan = 0;          // 펼친 정도: 0 접힘 ~ 1 끝까지 펼침
+  let inDetail = false; // 상세 화면에서 쓰는 중이면 목록 칸의 마우스 올리기에는 반응하지 않습니다.
   const phone = () => innerWidth <= 600;
-  cell.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse' && !phone()) setOpen(true); });
-  cell.addEventListener('pointerleave', event => { if (event.pointerType === 'mouse' && !phone()) setOpen(false); });
-  cell.addEventListener('click', () => { if (phone() || matchMedia('(hover: none)').matches) setOpen(!open); });
+  cell.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse' && !phone()) hover(true); });
+  cell.addEventListener('pointerleave', event => { if (event.pointerType === 'mouse' && !phone()) hover(false); });
   // 키보드(Tab)로 칸에 오면 펼치고, 떠나면 닫습니다. 누르거나 클릭해서 생긴 초점에는 반응하지 않습니다.
-  cell.addEventListener('focus', () => { if (cell.matches(':focus-visible')) setOpen(true); });
-  cell.addEventListener('blur', () => { if (!cell.matches(':hover')) setOpen(false); });
+  cell.addEventListener('focus', () => { if (cell.matches(':focus-visible')) hover(true); });
+  cell.addEventListener('blur', () => { if (!cell.matches(':hover')) hover(false); });
   // 펼쳐진 동안에는 칸 배경도 람페에 불이 켜졌을 때처럼 검정이 됩니다(ui-style.css의 .is-open).
-  function setOpen(on) { open = on; cell.classList.toggle('is-open', on); wake(); }
+  function hover(on) { if (inDetail) return; cell.classList.toggle('is-open', on); setFan(on ? 1 : 0); }
+  function setFan(value) { fan = Math.min(1, Math.max(0, value)); wake(); }
 
   // ── 그리기: 움직이는 동안과 크기가 바뀔 때만 그립니다. ──
   let width = 0, height = 0, running = false, last = 0;
+  let stage = holder;   // 지금 3D 화면이 놓인 자리
+  let mmPerPx = 0;      // 0이면 칸 폭에 VIEW_WIDTH(mm)를 담고, 값이 있으면 화면 1px에 담기는 실제 크기(mm)로 맞춥니다(상세 화면).
+  let viewWidth = VIEW_WIDTH;
   function resize() {
-    const w = holder.clientWidth, h = holder.clientHeight;
+    const w = stage.clientWidth, h = stage.clientHeight;
     if (!w || !h || (w === width && h === height)) return;
     width = w; height = h;
     renderer.setSize(w, h, false);
+    viewWidth = mmPerPx ? w * mmPerPx : VIEW_WIDTH;
     // 정투영 카메라: 칸 폭에 VIEW_WIDTH(mm)가 들어갑니다. 람페 주사위와 비슷한 크기가 되도록 맞춘 값입니다.
-    const halfW = VIEW_WIDTH / 2, halfH = halfW * h / w;
+    const halfW = viewWidth / 2, halfH = halfW * h / w;
     Object.assign(camera, { left: -halfW, right: halfW, top: halfH, bottom: -halfH });
     camera.updateProjectionMatrix();
+    draw();   // 크기를 바꾸면 그림이 지워지므로 바로 다시 그려 깜빡이지 않게 합니다.
     wake();
   }
-  new ResizeObserver(resize).observe(holder);
+  const watcher = new ResizeObserver(resize);
+  watcher.observe(holder);
+  // 3D 화면을 다른 자리로 옮깁니다. to가 없으면 목록 칸으로 돌아옵니다.
+  function mount(to, scale = 0) {
+    watcher.unobserve(stage);
+    stage = to || holder; mmPerPx = scale; inDetail = !!to;
+    // 넓은 상세 무대는 화소가 많으므로 조금 덜 촘촘하게 그립니다.
+    renderer.setPixelRatio(scale ? Math.min((devicePixelRatio || 1) * 1.5, 3) : Math.min((devicePixelRatio || 1) * 2, 4));
+    stage.prepend(renderer.domElement);
+    width = height = 0;
+    resize();
+    watcher.observe(stage);
+  }
 
   // ── 바닥 그림자(실제 빛의 원리로 계산) ──
   // 빛은 점이 아니라 넓은 면이라서, 물체의 낮은 부분이 만든 그림자(제품 바로 옆)는 또렷하고 진하며,
@@ -234,9 +253,9 @@ if (holder) {
   // 표지는 끝까지, 속지는 놓인 높이만큼만 뻗고, 펼치면 그림자도 함께 펼쳐집니다.
   const SHADOW = {
     reach: [36, 20],        // 가장 멀리 뻗는 길이(mm): 오른쪽, 아래
-    blur: [1.5, 26],        // 경계가 퍼지는 폭(mm): 제품 바로 옆, 그림자 끝
+    blur: [0.4, 26],        // 경계가 퍼지는 폭(mm): 제품 바로 옆, 그림자 끝
     dark: [0.38, 0.11],     // 진하기(0~1): 제품 바로 옆, 그림자 끝
-    contact: [0.08, 6],     // 바닥과 맞닿은 둘레의 옅은 그늘: 진하기, 번지는 폭(mm)
+    contact: [0.3, 0.7],    // 바닥과 맞닿은 둘레의 가는 그늘: 진하기, 번지는 폭(mm). 폭이 좁아야 제품 윤곽이 또렷합니다
   };
   const DISCS = PAGES.length + 1;
   // 와이어 고리의 그림자: 고리를 짧은 토막으로 나눠, 토막마다 바닥에서 뜬 높이만큼 밀리고 퍼지게 합니다.
@@ -265,11 +284,13 @@ if (holder) {
         for (int i = 0; i < ${DISCS}; i++) {
           vec2 from = at - uDiscs[i].xy;
           near = min(near, length(from) - R);
+          // 빛을 받는 쪽(왼쪽 위)과 옆으로는 번지지 않게 해서 제품 윤곽을 또렷하게 둡니다.
+          float away = smoothstep(-0.35, 0.75, dot(from, normalize(uReach)) / R);
           for (int k = 0; k <= 20; k++) {
             float t = float(k) / 20.0 * uDiscs[i].z;   // 이 층의 높이(0 바닥 ~ 1 맨 위)
             float soft = mix(uBlur.x, uBlur.y, t);
             float cover = smoothstep(-soft, soft, R - length(from - uReach * t));
-            shade = max(shade, cover * mix(uDark.x, uDark.y, t));
+            shade = max(shade, away * cover * mix(uDark.x, uDark.y, t));
           }
         }
         for (int i = 0; i < ${WIRE_DOTS}; i++) {
@@ -301,10 +322,10 @@ if (holder) {
   scene.add(ground);
   const spot = new THREE.Vector3();
   function updateGroundShadow() {
-    const tall = VIEW_WIDTH * height / width, w = Math.min(512, Math.round(width * 1.5));
-    if (shadowMap.width !== w) shadowMap.setSize(w, Math.round(w * height / width));
-    ground.scale.set(VIEW_WIDTH, tall, 1);
-    shadowUniforms.uView.value.set(VIEW_WIDTH, tall);
+    const tall = viewWidth * height / width, w = Math.min(mmPerPx ? 1024 : 512, Math.round(width * 1.5)), h = Math.round(w * height / width);
+    if (shadowMap.width !== w || shadowMap.height !== h) shadowMap.setSize(w, h);
+    ground.scale.set(viewWidth, tall, 1);
+    shadowUniforms.uView.value.set(viewWidth, tall);
     pad.updateMatrixWorld(true);
     pad.localToWorld(spot.set(0, 0, 0)); shadowUniforms.uDiscs.value[0].set(spot.x, spot.z, 1);
     pages.forEach((page, i) => {
@@ -320,6 +341,7 @@ if (holder) {
     renderer.setRenderTarget(null);
   }
 
+  function draw() { if (width && height && ready) { updateGroundShadow(); renderer.render(scene, camera); } }
   function wake() {
     if (running) return;
     running = true; last = performance.now();
@@ -329,7 +351,7 @@ if (holder) {
     const dt = Math.min(now - last, 60); last = now;
     let moving = false;
     for (const page of pages) {
-      const goal = open ? page.target : 0;
+      const goal = page.target * fan;
       page.angle += (goal - page.angle) * (1 - Math.exp(-dt / page.tau));
       if (Math.abs(goal - page.angle) > 1e-4) moving = true; else page.angle = goal;
       page.pivot.rotation.y = page.angle;
@@ -338,8 +360,9 @@ if (holder) {
     const spread = pages[pages.length - 1].angle / FAN_MAX;
     pad.position.x = -30 * spread;
     pad.position.z = 2 + 18 * spread;
-    if (width && height && ready) { updateGroundShadow(); renderer.render(scene, camera); }
+    draw();
     if (moving || !ready) requestAnimationFrame(frame); else running = false;
   }
   resize();
+  window.nicheView = { cell, holder, VIEW_WIDTH, mount, setFan };
 }

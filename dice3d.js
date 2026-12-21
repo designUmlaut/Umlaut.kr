@@ -774,8 +774,8 @@ const shopPanel = document.getElementById('shopPanel');
 const shopPanelRuler = document.querySelector('.shop-panel-ruler');   // CSS에 적힌 넓은 패널 폭을 그대로 읽습니다.
 let shopPanelStage = 0;   // 0 닫힘, 1 열림, 2 넓게 열림
 let shopWideCell = null;  // 넓게 열린 동안 주사위 공간의 가운데에 올 칸
-const shopPhotos = [...document.querySelectorAll('.shop-panel-gallery img')];
-const shopGallery = document.querySelector('.shop-panel-gallery');
+const shopPhotos = [...document.querySelectorAll('#shopPanel .shop-panel-gallery img')];
+const shopGallery = document.querySelector('#shopPanel .shop-panel-gallery');
 // 위아래로 한 칸 굴릴 때 사진을 어디서 어디로 옮길지 정합니다(step: 아래 +1 다음 사진, 위 -1 이전 사진).
 // 사진은 고리처럼 이어져, 첫 사진에서 위로 굴리면 마지막 사진으로, 마지막 사진에서 아래로 굴리면 첫 사진으로 갑니다.
 function photoScrollFor(step) {

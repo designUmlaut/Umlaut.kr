@@ -576,7 +576,6 @@ body.is-landing-white .logo-brand { filter: invert(.0706) !important; }
 .niche-view { position: relative; overflow: hidden; background: var(--shop-floor, #f7f7f7);   /* 람페 칸 바닥색과 같은 값(sketch.js에서 정함) */ transition: background-color .6s ease-out; }
 .is-niche.is-open .niche-view { background-color: #030303; }   /* 람페에 불이 켜졌을 때의 배경과 같은 검정(sketch.js의 vec3(0.012)) */
 .niche-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.is-niche { cursor: default; }
 .is-niche:focus-visible { outline: 2px solid #121212; outline-offset: -4px; }
 body.catalog-detail .catalog-item.is-niche { display: none; }
 @media (max-width: 600px) { .catalog-item.is-niche { border-right: 0; } }
@@ -613,3 +612,61 @@ body.is-writing .top-band .cart-button { display: none; }
 .cart-button.cart-bump .cart-count { animation: cart-bump .35s ease-out; }
 .band-right { right: calc(var(--band-side) + var(--pill-h) + 18px) !important; }
 @media (max-width: 600px) { :root { --badge: 16px; } .cart-button svg { width: 18px; height: 18px; } .cart-button .cart-count { top: -2px; left: calc(50% + 1px); font-size: 10px; padding: 0 4px; } }
+
+/* ───────── Niche 니체 상세 화면 ─────────
+   Lampe 상세와 같은 틀(왼쪽 무대 + 사진 칸 + 정보 칸)을 쓰고, 동작은 niche-detail.js가 맡습니다.
+   body.niche-detail: 상세 화면이 열림, body.niche-spread: 오른쪽으로 펼쳐 사진 칸이 접히고 무대가 넓어짐(데스크톱) */
+.photo-slot { display: block; background: #f3f3f3; }   /* 아직 사진이 없는 자리 */
+.niche-stage, .niche-steps, .niche-detail-info { display: none; }
+body:not(.niche-detail) .niche-panel { transform: translateX(100%); visibility: hidden; }   /* Lampe 상세가 열릴 때(.shop-panel-open) 함께 열리지 않게 합니다. */
+body.catalog-detail .niche-detail-info { display: none; }
+@media (min-width: 601px) {
+ .niche-panel .photo-slot { flex: none; width: min(100%, calc((100vh - var(--top-band) - 2 * var(--gallery-pad)) * .8)); aspect-ratio: 4 / 5; }
+ .niche-stage {
+  --stage-narrow: clamp(260px, 64.5vw, 520px); --stage-wide: calc(100vw - clamp(280px, 23.2vw, 400px));   /* .shop-panel의 두 폭을 뺀 값 */
+  display: block; position: fixed; z-index: 3; top: var(--top-band); left: 0; right: 0; bottom: 0; overflow: hidden;
+  background: var(--shop-floor, #f7f7f7); opacity: 0; visibility: hidden; touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none;
+  transition: background-color .6s ease-out, opacity .4s, visibility 0s linear .4s;
+ }
+ .niche-stage:active { cursor: grabbing; }
+ body.niche-detail .niche-stage { opacity: 1; visibility: visible; transition: background-color .6s ease-out, opacity .2s, visibility 0s; }
+ body.niche-open-pages .niche-stage { background-color: #030303; }
+ .niche-stage-view { position: absolute; top: 0; bottom: 0; left: calc(var(--stage-narrow) / 2); width: var(--stage-wide); transform: translateX(-50%); transition: left .6s cubic-bezier(.22, .8, .2, 1); pointer-events: none; }
+ body.niche-spread .niche-stage-view, body.niche-spread .niche-hint { left: calc(var(--stage-wide) / 2); }
+ .niche-stage-view canvas { display: block; width: 100%; height: 100%; }
+ body.niche-detail .niche-panel {
+  transform: none; visibility: visible; width: var(--shop-panel-wide);
+  transition: transform .6s cubic-bezier(.22, .8, .2, 1), width .6s cubic-bezier(.22, .8, .2, 1), visibility 0s;
+ }
+ body.niche-detail.niche-spread .niche-panel { width: var(--shop-panel-narrow); }
+ .niche-hint {
+  position: absolute; left: calc(var(--stage-narrow) / 2); bottom: 6%; transform: translateX(-50%); width: max-content; max-width: calc(var(--stage-narrow) - 32px); text-align: center;
+  color: #6a6a6a; opacity: 0; transition: opacity .3s, color .4s; pointer-events: none; font-weight: 400; word-break: keep-all;
+ }
+ .niche-hint p { margin: 0; }
+ .niche-hint .ko { font: 400 12pt/14.4pt 'Wuerfel Latin', 'Gothic A1', "Apple SD Gothic Neo", sans-serif; }
+ .niche-hint .de { margin-top: 8px; font: 400 10.5pt/14pt 'Wuerfel Latin', 'Helvetica Neue', Arial, sans-serif; }
+ body.niche-detail.niche-at-start .niche-hint-start { opacity: 1; }
+ body.niche-detail.niche-spread .niche-hint-spread { opacity: 1; color: #b9b9b9; }
+}
+@media (max-width: 600px) {
+ body.niche-detail #catalogLampe, body.niche-detail .is-soon, body.niche-detail .catalog-fill { display: none; }
+ body.niche-detail #catalogNiche { width: 100vw; border-right: 0; border-bottom: 0; cursor: default; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+ body.niche-detail #catalogNiche:focus, body.niche-detail #catalogNiche:focus-visible { outline: none; }
+ body.niche-detail .niche-view { aspect-ratio: auto; height: 100vw; touch-action: none; transition: height .45s cubic-bezier(.3, .7, .3, 1), background-color .6s ease-out; }
+ body.niche-detail.niche-open-pages .niche-view { background-color: #030303; }
+ body.niche-detail.niche-detail-down .niche-view { height: calc(100svh - var(--top-band)); }
+ body.is-shop.shop-catalog.niche-detail-down .catalog { overflow: hidden; }
+ body.niche-detail .catalog-caption { flex: none; }
+ body.niche-detail .niche-steps {
+  display: flex; gap: 14px; position: absolute; z-index: 1; left: 50%; bottom: 16px; transform: translateX(-50%); pointer-events: none;
+  font-size: 11px; line-height: 1; font-weight: 400; letter-spacing: normal; color: #12121259;
+ }
+ body.niche-detail .niche-steps .is-on { color: #121212; transition: color .3s; }
+ body.niche-detail.niche-open-pages .niche-steps { color: #ffffff73; }
+ body.niche-detail.niche-open-pages .niche-steps .is-on { color: #fff; }
+ body.niche-detail.niche-detail-down .niche-steps { bottom: calc(16px + env(safe-area-inset-bottom)); }
+ body.niche-detail .niche-detail-info { display: flex; flex-direction: column; flex: none; background: #fff; padding: 4px 14px 0; font-weight: 300; letter-spacing: normal; }
+ .niche-detail-info .photo-slot { flex: none; width: 100%; aspect-ratio: 4 / 5; }
+ body.niche-detail .catalog-rest { flex: none; padding-top: 28px; border-top: 1px solid #121212; }
+}
