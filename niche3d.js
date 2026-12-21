@@ -240,11 +240,11 @@ if (holder) {
   const watcher = new ResizeObserver(resize);
   watcher.observe(holder);
   // 3D 화면을 다른 자리로 옮깁니다. to가 없으면 목록 칸으로 돌아옵니다.
-  function mount(to, scale = 0) {
+  function mount(to, scale = 0, density = 0) {   // density: 화면 1px에 그리는 화소 수(0이면 자리에 맞춰 정함)
     watcher.unobserve(stage);
     stage = to || holder; mmPerPx = scale; inDetail = !!to;
     // 넓은 상세 무대는 화소가 많으므로 조금 덜 촘촘하게 그립니다.
-    renderer.setPixelRatio(scale ? Math.min((devicePixelRatio || 1) * 1.5, 3) : Math.min((devicePixelRatio || 1) * 2, 4));
+    renderer.setPixelRatio(density || (scale ? Math.min((devicePixelRatio || 1) * 1.5, 3) : Math.min((devicePixelRatio || 1) * 2, 4)));
     stage.prepend(renderer.domElement);
     width = height = 0;
     resize();
@@ -325,8 +325,9 @@ if (holder) {
   ground.rotation.x = -Math.PI / 2;
   scene.add(ground);
   const spot = new THREE.Vector3();
+  let rolling = false;   // 굴러가는 동안에는 그림자를 절반 크기로 계산해 가볍게 그립니다.
   function updateGroundShadow() {
-    const tall = viewWidth * height / width, w = Math.min(mmPerPx ? 1024 : 512, Math.round(width * 1.5)), h = Math.round(w * height / width);
+    const tall = viewWidth * height / width, w = Math.min(mmPerPx && !rolling ? 1024 : 512, Math.round(width * 1.5)), h = Math.round(w * height / width);
     if (shadowMap.width !== w || shadowMap.height !== h) shadowMap.setSize(w, h);
     ground.scale.set(viewWidth, tall, 1);
     shadowUniforms.uView.value.set(viewWidth, tall);
@@ -369,6 +370,6 @@ if (holder) {
   }
   resize();
   // 노트를 바퀴처럼 돌립니다(랜딩에서 굴러갈 때). 라디안, 화면에서 시계 방향이 +
-  function turn(angle) { pad.rotation.y = YAW - angle; if (!running) draw(); }
+  function turn(angle, moving = false) { rolling = moving; pad.rotation.y = YAW - angle; if (!running) draw(); }
   window.nicheView = { cell, holder, VIEW_WIDTH, mount, setFan, turn };
 }

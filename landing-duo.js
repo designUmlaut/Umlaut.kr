@@ -1,6 +1,7 @@
 // 랜딩 한 화면에서 Lampe와 Niche를 굴려서 오갑니다. 흰 배경 랜딩에서만 켜집니다(index.html?bg=room 에서는 주사위만).
-// - 주사위를 옆으로 길게 밀거나(짧게 밀면 한 칸만 구름) 화면 끝까지 굴리면, 화면 밖으로 나가고 반대쪽에서 니체가 바퀴처럼 굴러 들어옵니다.
-// - 니체는 미는 손을 따라 구르고, 충분히 밀면 나가고 주사위가 돌아옵니다. 조금만 밀면 제자리로 굴러 돌아옵니다.
+// - 자리는 아래 제품 이름과 같은 순서입니다: Lampe는 왼쪽, Niche는 오른쪽.
+// - 주사위를 왼쪽으로 길게 밀거나(짧게 밀면 한 칸만 구름) 왼쪽 끝까지 굴리면 왼쪽으로 나가고, 오른쪽에서 니체가 바퀴처럼 굴러 들어옵니다.
+// - 니체를 오른쪽으로 충분히 밀면 오른쪽으로 나가고, 왼쪽에서 주사위가 굴러 돌아옵니다. 조금만 밀거나 왼쪽으로 밀면 제자리로 굴러 돌아옵니다.
 // - 니체를 누르거나 위아래로 밀면(↑↓) 속지가 펼쳐지고 접힙니다. 화면 아래의 제품 이름을 눌러도 똑같이 굴러서 넘어갑니다.
 if (document.body.classList.contains('is-landing-white') && window.nicheView) {
   const ENTER_TIME = 1250, EXIT_TIME = 620, BACK_TIME = 520;   // 니체가 들어오고, 나가고, 제자리로 돌아오는 시간(ms)
@@ -18,21 +19,23 @@ if (document.body.classList.contains('is-landing-white') && window.nicheView) {
     const side = Math.round(R * 2 * BOX_MM / 100);
     box.style.width = box.style.height = side + 'px';
     box.style.margin = `${-side / 2}px`;
-    view.mount(box, BOX_MM / side);
+    view.mount(box, BOX_MM / side, Math.min(devicePixelRatio || 1, 2));
     move(x);
   }
   // 구른 거리만큼 돌므로 미끄러지지 않고 굴러가는 것처럼 보입니다.
-  function move(to) { x = to; box.style.transform = `translate3d(${x}px, 0, 0)`; view.turn(x / R); }
+  function move(to, moving = false) { x = to; box.style.transform = `translate3d(${x}px, 0, 0)`; view.turn(x / R, moving); }
   function roll(to, time, ease, done) {
     const from = x, start = performance.now(), id = ++run;
     placeTag();
     (function step(now) {
       if (id !== run) return;
       const t = Math.min(1, Math.max(0, (now - start) / time));
-      move(from + (to - from) * ease(t));
+      move(from + (to - from) * ease(t), t < 1);
       if (t < 1) requestAnimationFrame(step); else done?.();
     })(start);
   }
+  // 니체의 왼쪽으로는 넘어갈 제품이 없어서, 왼쪽으로 밀면 덜 따라옵니다.
+  const HOLD = 0.3, pull = v => v < 0 ? v * HOLD : v, unpull = v => v < 0 ? v / HOLD : v;
   const outX = () => stage.clientWidth / 2 + R * 2.6;
   const slowDown = t => 1 - Math.pow(1 - t, 3), speedUp = t => t * t * (0.6 + 0.4 * t);
 
@@ -48,57 +51,57 @@ if (document.body.classList.contains('is-landing-white') && window.nicheView) {
   }
   function mark(name) { names.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.name === name))); }
 
-  // Lampe → Niche: 주사위가 화면 밖으로 다 나가면 dice3d.js가 알려 줍니다(어느 쪽으로 굴러 나갔는지 함께).
-  addEventListener('landing-dice-left', event => {
-    const side = event.detail;
+  // Lampe → Niche: 주사위가 화면 밖으로 다 나가면 dice3d.js가 알려 줍니다.
+  addEventListener('landing-dice-left', () => {
     shown = 'niche'; busy = true; mark('niche');
     body.classList.add('duo-niche-on');
     box.style.visibility = 'visible';
-    move(-side * outX());
+    move(outX());
     roll(0, ENTER_TIME, slowDown, () => { busy = false; placeTag(); });
   });
   // Niche → Lampe
-  function leave(side) {
+  function leave() {
     if (busy || shown !== 'niche') return;
     busy = true; press = null; mark('lampe');
     if (open) fan(false);
-    roll(side * outX(), EXIT_TIME, speedUp, () => {
+    roll(outX(), EXIT_TIME, speedUp, () => {
       box.style.visibility = 'hidden';
       body.classList.remove('duo-niche-on');
       shown = 'lampe'; busy = false;
-      window.landingDice.enter(side);
+      window.landingDice.enter();
     });
   }
   names.forEach(button => button.addEventListener('click', () => {
-    if (button.dataset.name === 'niche') { if (shown === 'lampe' && window.landingDice?.leave(1)) mark('niche'); }
-    else leave(-1);
+    if (button.dataset.name === 'niche') { if (shown === 'lampe' && window.landingDice?.leave()) mark('niche'); }
+    else leave();
     window.focus();
   }));
 
   stage.addEventListener('pointerdown', event => {
     if (busy || shown !== 'niche' || event.button) return;
     run++;   // 제자리로 굴러 돌아오던 중이어도 바로 다시 잡습니다.
-    press = { x: event.clientX - x, y: event.clientY, axis: '', moved: Math.abs(x) > 1, lastX: event.clientX, lastAt: event.timeStamp, speed: 0 };
+    const from = unpull(x);
+    press = { x: event.clientX - from, from, y: event.clientY, axis: '', moved: Math.abs(x) > 1, lastX: event.clientX, lastAt: event.timeStamp, speed: 0 };
     stage.setPointerCapture(event.pointerId);
   });
   stage.addEventListener('pointermove', event => {
     if (!press) return;
     const dx = event.clientX - press.x, dy = event.clientY - press.y;
-    if (!press.axis && Math.hypot(dx - x, dy) > 8) {
-      press.axis = Math.abs(dx - x) > Math.abs(dy) ? 'x' : 'y'; press.moved = true;
+    if (!press.axis && Math.hypot(dx - press.from, dy) > 8) {
+      press.axis = Math.abs(dx - press.from) > Math.abs(dy) ? 'x' : 'y'; press.moved = true;
       if (press.axis === 'x' && open) fan(false); else placeTag();
     }
     if (press.axis !== 'x') return;
     press.speed = press.speed * 0.6 + 0.4 * (event.clientX - press.lastX) / Math.max(1, event.timeStamp - press.lastAt);
     press.lastX = event.clientX; press.lastAt = event.timeStamp;
-    move(dx);
+    move(pull(dx), true);
   });
   const release = event => {
     if (!press) return;
     const { axis, y, speed, lastAt } = press, dy = event.clientY - y;
     press = null;
-    const far = Math.abs(x) > Math.min(220, stage.clientWidth * 0.22), flick = Math.abs(x) > 50 && Math.abs(speed) > 0.6 && speed * x > 0 && event.timeStamp - lastAt < 80;   // 짧아도 빠르게 튕기면 넘어갑니다.
-    if (event.type === 'pointerup' && axis === 'x' && (far || flick)) { leave(Math.sign(x)); return; }
+    const far = x > Math.min(220, stage.clientWidth * 0.22), flick = x > 50 && speed > 0.6 && event.timeStamp - lastAt < 80;   // 짧아도 빠르게 튕기면 넘어갑니다.
+    if (event.type === 'pointerup' && axis === 'x' && (far || flick)) { leave(); return; }
     if (event.type === 'pointerup' && axis !== 'x') fan(axis === 'y' ? dy > 0 : !open);
     if (Math.abs(x) > 0.5) roll(0, BACK_TIME, slowDown, placeTag); else { move(0); placeTag(); }
   };
@@ -106,8 +109,7 @@ if (document.body.classList.contains('is-landing-white') && window.nicheView) {
   stage.addEventListener('pointercancel', release);
   addEventListener('keydown', event => {
     if (shown !== 'niche' || busy || press) return;
-    if (event.key === 'ArrowLeft') leave(-1);
-    else if (event.key === 'ArrowRight') leave(1);
+    if (event.key === 'ArrowRight') leave();
     else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') fan(event.key === 'ArrowDown');
     else return;
     event.preventDefault();

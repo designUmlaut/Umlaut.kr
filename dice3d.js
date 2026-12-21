@@ -492,6 +492,7 @@ function updateCamera() {
 }
 
 function render() {
+  if (diceAway) return;      // Niche가 보이는 동안에는 화면 밖 주사위를 그리지 않아, 노트가 끊기지 않고 구릅니다.
   if (!sceneDrawn) return;   // p5가 주사위 자리(띠 아래 가운데)를 정하기 전에는 그리지 않습니다.
   // 창 크기가 바뀌는 도중의 resize 이벤트만 받고 끝난 경우에도 캔버스가 화면 크기를 따라가게 합니다.
   const drawn = renderer.getSize(new THREE.Vector2());
@@ -560,7 +561,9 @@ const yawAround = angle => new THREE.Quaternion().setFromAxisAngle(UP_AXIS, angl
 // 랜딩에서 Lampe와 Niche를 굴려서 오가기(landing-duo.js). 흰 배경 랜딩에서만 켜집니다.
 const LANDING_DUO = LANDING_VIEW && window.landingBg === 'white';
 const DUO_TIP_TIME = 230;      // 화면을 건너갈 때 한 칸 구르는 시간(ms, 작을수록 빠름)
-const duoLongPush = () => isPhone() ? 90 : 220;   // 이보다 길게 옆으로 밀면 다음 제품으로 넘어갑니다(px)
+const DUO_END_TIME = 380;      // 구르기 시작하는 첫 칸과 멈추는 마지막 칸의 시간(ms, 클수록 천천히 출발하고 천천히 멈춤)
+const DUO_FLOW = 0.85;         // 칸과 칸 사이를 이어서 구르는 정도(0 칸마다 멈춤, 1 멈춤 없이 일정한 빠르기)
+const duoLongPush = () => isPhone() ? 90 : 220;   // 이보다 길게 왼쪽으로 밀면 Niche로 넘어갑니다(px)
 let diceAway = false;          // 주사위가 화면 밖에 나가 있고 Niche가 보이는 중
 const shopReady = () => !diceAway && shopMode && !shopCatalog && shopProgress === 1 && !throwState && !tipState && !writingOpen && window.glbDiceReady;
 
@@ -745,8 +748,23 @@ function startTip(dir, bump = false, mode = null, remaining = 0) {
   // 넓게 열린 동안에는 정면을 본 자세 그대로 화면 방향으로 넘어가도록, 넘어가는 축을 돌림 각도만큼 되돌려 둡니다.
   const spin = wide ? axis.clone().applyAxisAngle(UP_AXIS, -yawTo) : null;
   tipState = { start: performance.now(), dir, bump, mode, remaining, yawFrom: shopYaw, yawTo, from, spin };
-  if (LANDING_DUO && mode) tipState.time = DUO_TIP_TIME;
+  if (LANDING_DUO && mode) setDuoFlow(tipState, null);
   if (!mode && !bump) applyManualTip(tipState);
+}
+
+// 랜딩에서 화면을 건너갈 때는 칸마다 멈추지 않고 이어서 구릅니다. 첫 칸은 천천히 출발하고 마지막 칸은 천천히 멈춥니다.
+// before: 바로 앞 칸의 구르기({ start, time }). 없으면 멈춰 있다가 출발합니다.
+function setDuoFlow(tip, before) {
+  const last = tip.mode === 'entering' && tip.remaining <= 1;
+  tip.time = before && !last ? DUO_TIP_TIME : DUO_END_TIME;
+  const speed = DUO_FLOW * tip.time / DUO_TIP_TIME;
+  tip.flow = [before ? speed : 0, last ? 0 : speed];
+  if (before) tip.start = Math.max(before.start + before.time, performance.now() - 40);
+}
+function tipProgress(tip, t) {
+  if (!tip.flow) return (1 - Math.cos(Math.PI * t)) / 2;
+  const [a, b] = tip.flow, t2 = t * t, t3 = t2 * t;
+  return a * (t3 - 2 * t2 + t) + (3 * t2 - 2 * t3) + b * (t3 - t2);
 }
 
 // 복귀가 끝나면 조작 상태를 모두 정리해, 보이는 자리에서 바로 다시 잡거나 굴릴 수 있게 합니다.
@@ -1125,8 +1143,8 @@ function updateShop() {
   let scale = depthScale(center.z);
   if (tipState) {
     // 바닥에 닿은 앞쪽 모서리를 축으로 90° 넘어갑니다(벽에 막히면 살짝 들렸다 돌아옴).
-    const t = Math.min(1, (now - tipState.start) / (tipState.time || (tipState.bump ? BUMP_TIME : TIP_TIME)));
-    const eased = tipState.bump ? Math.sin(Math.PI * t) * 0.32 : (1 - Math.cos(Math.PI * t)) / 2 * Math.PI / 2;
+    const t = THREE.MathUtils.clamp((now - tipState.start) / (tipState.time || (tipState.bump ? BUMP_TIME : TIP_TIME)), 0, 1);
+    const eased = tipState.bump ? Math.sin(Math.PI * t) * 0.32 : tipProgress(tipState, t) * Math.PI / 2;
     const d = new THREE.Vector3(tipState.dir[0], 0, tipState.dir[1]);
     const axis = new THREE.Vector3(0, 1, 0).cross(d);
     const pivot = center.clone().add(d.clone().multiplyScalar(HALF)).setY(0);
@@ -1134,7 +1152,7 @@ function updateShop() {
     if (tipState.mode === 'inPlace') { center.x = shopCell[0] * DICE_SIZE; center.z = shopCell[1] * DICE_SIZE; }   // 제자리에서 굴러 높이만 바뀝니다.
     scale = depthScale(center.z);
     // 넘어가는 동안 멈춤 각도도 이전 숫자의 각도에서 다음 숫자의 각도로 이어서 돌아갑니다(벽에 막혀 들썩일 때는 그대로).
-    const progress = (1 - Math.cos(Math.PI * t)) / 2;
+    const progress = tipProgress(tipState, t);
     if (tipState.photoScroll) shopGallery.scrollTop = tipState.photoScroll.from + (tipState.photoScroll.to - tipState.photoScroll.from) * progress;
     const yaw = tipState.yawFrom + (tipState.yawTo - tipState.yawFrom) * progress;
     const spin = tipState.spin || axis;   // 자세를 돌리는 축(넓게 열린 동안에는 정면을 본 자세 기준)
@@ -1161,8 +1179,9 @@ function updateShop() {
           if (finished.remaining > 1) startTip(finished.dir, false, 'entering', finished.remaining - 1);
           else finishEntering();
         } else if (finished.mode === 'leaving') {
-          if (LANDING_DUO && screenOf(finished.dir)[0]) {
-            if (cellOffscreen(shopCell)) { diceAway = true; dispatchEvent(new CustomEvent('landing-dice-left', { detail: screenOf(finished.dir)[0] })); }
+          // 랜딩: Niche는 Lampe의 오른쪽에 있으므로 왼쪽으로 나갈 때만 Niche로 넘어갑니다. 다른 쪽으로 나가면 주사위가 반대편에서 돌아옵니다.
+          if (LANDING_DUO && screenOf(finished.dir)[0] < 0) {
+            if (cellOffscreen(shopCell)) { diceAway = true; noLoop(); dispatchEvent(new CustomEvent('landing-dice-left')); }
             else startTip(finished.dir, false, 'leaving');
           } else if (cellOffscreen(shopCell) && cellOffscreen(crossMirror(shopCell, finished.dir))) {
             shopCell = crossMirror(shopCell, finished.dir);
@@ -1175,6 +1194,7 @@ function updateShop() {
         } else if (!finished.opensWide && cellNearEdge(shopCell) && headingToNearEdge(shopCell, finished.dir)) {   // 넓게 열리며 도착한 칸에서는 멈춥니다(휴대폰은 공간이 좁아 늘 가장자리입니다).
           startTip(finished.dir, false, 'leaving');
         }
+        if (LANDING_DUO && finished.mode && tipState) setDuoFlow(tipState, finished);
       }
     }
   } else if (throwState) {
@@ -1295,7 +1315,7 @@ function endDrag(event, cancelled) {
     return;
   }
   const dx = event.clientX - d.x, dy = event.clientY - d.y;
-  if (LANDING_DUO && Math.abs(dx) > duoLongPush() && Math.abs(dx) > Math.abs(dy)) window.landingDice.leave(Math.sign(dx));
+  if (LANDING_DUO && -dx > duoLongPush() && -dx > Math.abs(dy)) window.landingDice.leave();
   else if (Math.hypot(dx, dy) > 25) tipScreen(dx, dy);
 }
 addEventListener('pointerup', event => endDrag(event, false));
@@ -1307,20 +1327,21 @@ addEventListener('keydown', event => {
   tipScreen(...keys[event.key]);
 });
 
-// landing-duo.js가 주사위를 내보내고 들여오는 데 씁니다. side: 굴러가는 화면 방향(오른쪽 1, 왼쪽 -1)
+// landing-duo.js가 주사위를 내보내고 들여오는 데 씁니다. 주사위 자리는 Niche의 왼쪽이라 왼쪽으로 나가고 왼쪽에서 돌아옵니다.
 if (LANDING_DUO) window.landingDice = {
-  leave(side) {
+  leave() {
     if (!shopReady() || drag) return false;
-    startTip([SCREEN_RIGHT.x * side, SCREEN_RIGHT.z * side], false, 'leaving');
+    startTip([-SCREEN_RIGHT.x, -SCREEN_RIGHT.z], false, 'leaving');
     return true;
   },
-  // 굴러가는 방향의 반대쪽 화면 밖에서 들어와 화면 가운데에 멈춥니다.
-  enter(side) {
-    const at = n => [-SCREEN_RIGHT.x * side * n, -SCREEN_RIGHT.z * side * n];
+  // 왼쪽 화면 밖에서 굴러 들어와 화면 가운데에 멈춥니다.
+  enter() {
+    const at = n => [-SCREEN_RIGHT.x * n, -SCREEN_RIGHT.z * n];
     let n = 1;
     while (n < 40 && !cellOffscreen(at(n))) n++;
-    shopCell = at(n); diceAway = false;
-    startTip([SCREEN_RIGHT.x * side, SCREEN_RIGHT.z * side], false, 'entering', n);
+    shopCell = at(n); diceAway = false; loop();
+    startTip([SCREEN_RIGHT.x, SCREEN_RIGHT.z], false, 'entering', n);
+    setDuoFlow(tipState, { start: performance.now(), time: 0 });   // 밖에서부터 굴러오던 빠르기로 들어옵니다.
   },
 };
 
