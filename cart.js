@@ -76,6 +76,7 @@
   });
   // 랜딩: 주사위 옆 'Add' 버튼은 Lampe 하나를 담습니다.
   document.getElementById('landingTag')?.addEventListener('click', () => add('lampe', 1));
+  document.getElementById('nicheTag')?.addEventListener('click', () => add('niche', 1));
   document.addEventListener('pointerdown', event => {
     if (!popover.hidden && !popover.contains(event.target) && !button.contains(event.target) && !event.target.closest('.shop-panel-buy, .shop-panel-qty, .landing-tag')) close();
   });

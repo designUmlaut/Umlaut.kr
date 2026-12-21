@@ -331,7 +331,7 @@ body.shop-at-start .shop-hint.shop-start-hint { opacity: 1; }
  body.is-shop .mode-memo { background: #f2f2f2; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
  body.is-shop .mode-memo:hover { background: #e8e8e8; }
  /* 구매하기·카트에 추가: 휴대폰처럼 두 버튼을 함께 두고, 정보 칸 아래에 위아래로 붙입니다(창 높이가 낮아도 보이게). */
- .shop-panel-actions { position: sticky; bottom: 0; margin-top: auto; width: 100%; padding: 12px 32px; background: #fff; display: flex; flex-direction: column; align-items: center; gap: 12px; }   /* 흰 바탕: 창 높이가 낮을 때 설명 글자가 버튼 뒤로 지나갑니다. */
+ .shop-panel-actions { position: sticky; bottom: 0; margin-top: auto; width: 100%; padding: 12px 32px 22px; background: #fff; display: flex; flex-direction: column; align-items: center; gap: 12px; }   /* 흰 바탕: 창 높이가 낮을 때 설명 글자가 버튼 뒤로 지나갑니다. */
  .shop-panel-actions .shop-panel-buy { position: static; margin-top: 0; }
  /* 두 버튼의 왼쪽 끝을 제품 설명 글과 맞춥니다: 가로를 설명 글 폭까지 양쪽에서 같은 비율로 줄이고, 세로·둥근 모서리도 같은 비율로 줄입니다(비율은 cart.js가 --shop-buy-scale로 넣음). */
  .shop-panel-actions .shop-panel-buy { width: calc(232px * var(--shop-buy-scale, 1)); height: calc(56px * var(--shop-buy-scale, 1)); border-radius: calc(28px * var(--shop-buy-scale, 1)); }
@@ -670,3 +670,19 @@ body.catalog-detail .niche-detail-info { display: none; }
  .niche-detail-info .photo-slot { flex: none; width: 100%; aspect-ratio: 4 / 5; }
  body.niche-detail .catalog-rest { flex: none; padding-top: 28px; border-top: 1px solid #121212; }
 }
+
+/* ───────── 랜딩에서 Lampe와 Niche를 굴려서 오가기(landing-duo.js) ───────── */
+.duo { display: none; }
+body.is-duo .duo-stage { display: block; position: fixed; z-index: 3; top: calc(var(--top-band) - 2px); left: 0; right: 0; bottom: 0; overflow: hidden; pointer-events: none; touch-action: none; -webkit-user-select: none; user-select: none; }
+body.is-duo .duo-stage::before { content: ""; position: absolute; inset: 0; background: #fff; opacity: 0; transition: opacity .45s; }   /* 주사위가 나간 뒤 남은 따뜻한 빛을 덮습니다. */
+body.is-duo.duo-niche-on .duo-stage::before { opacity: 1; }
+body.is-duo.duo-niche-on .duo-stage { pointer-events: auto; cursor: grab; }
+body.is-duo.duo-niche-on .duo-stage:active { cursor: grabbing; }
+.duo-niche { position: absolute; left: 50%; top: 50%; visibility: hidden; pointer-events: none; will-change: transform; }
+.duo-niche canvas { display: block; width: 100%; height: 100%; }
+body.is-duo #nicheTag { transition: opacity .25s, background .2s, transform .45s cubic-bezier(.22, .8, .2, 1); }
+body.is-duo .duo-names { display: flex; position: fixed; z-index: 6; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom)); transform: translateX(-50%); gap: 4px; }
+.duo-names button { height: 44px; padding: 0 14px; border: 0; background: none; color: #b2b2b2; font: 400 15px/44px 'Wuerfel Latin', -apple-system, 'Helvetica Neue', Arial, sans-serif; letter-spacing: .02em; cursor: pointer; transition: color .4s; }
+.duo-names button[aria-pressed="true"] { color: #121212; }
+@media (hover: hover) { .duo-names button:hover { color: #121212; } }
+.duo-names button:focus-visible { outline: 2px solid #8a8a8a; outline-offset: -4px; border-radius: 22px; }

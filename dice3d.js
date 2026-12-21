@@ -280,6 +280,7 @@ async function load() {
     const position = child.geometry.attributes.position;
     for (let i = 0; i < position.count; i += 3) diceRadius = Math.max(diceRadius, vertex.fromBufferAttribute(position, i).applyMatrix4(child.matrixWorld).distanceTo(restCenterWorld));
   });
+  diceMiddle.copy(dice.worldToLocal(restCenterWorld.clone()));
   // 굴림 애니메이션이 끝났을 때의 회전(착지할 숫자를 미리 계산할 때 씁니다).
   root.getWorldQuaternion(restRootQuaternion);
   // 정지한 주사위 중심이 무대 원점에서 얼마나 떨어져 있는지(Shop 화면에서 칸 위치를 맞출 때 씁니다).
@@ -547,7 +548,7 @@ const LIFT_START = 140, LIFT_MAX = 320, THROW_LIFT = 60;  // 들어 올리기 �
 const SCREEN_RIGHT = new THREE.Vector3(0.894, 0, -0.447); // 화면 오른쪽·위쪽(안쪽)에 해당하는 바닥 방향
 const SCREEN_BACK = new THREE.Vector3(-0.447, 0, -0.894);
 const stage = new THREE.Group();
-const restCenter = new THREE.Vector3();
+const restCenter = new THREE.Vector3(), diceMiddle = new THREE.Vector3();   // diceMiddle: 주사위 모델 안에서의 중심
 let shopCell = [0, 0], tipState = null, drag = null, heldLift = 0, throwLift = 0, wasShop = false, shopYaw = 0, throwYaw = 0;
 const restRootQuaternion = new THREE.Quaternion();
 let diceRadius = 0;   // 주사위 중심에서 가장 먼 표면까지(월드 단위, 원근 크기 1 기준)
@@ -556,7 +557,12 @@ let shownGlow = 0, lastFrame = performance.now();
 const depthScale = z => z < 0 ? 1 + Math.max(z / (2 * DICE_SIZE), -1) * 0.12 : 1 + Math.min(z / DICE_SIZE, 3) * 0.1;
 const UP_AXIS = new THREE.Vector3(0, 1, 0);
 const yawAround = angle => new THREE.Quaternion().setFromAxisAngle(UP_AXIS, angle);
-const shopReady = () => shopMode && !shopCatalog && shopProgress === 1 && !throwState && !tipState && !writingOpen && window.glbDiceReady;
+// 랜딩에서 Lampe와 Niche를 굴려서 오가기(landing-duo.js). 흰 배경 랜딩에서만 켜집니다.
+const LANDING_DUO = LANDING_VIEW && window.landingBg === 'white';
+const DUO_TIP_TIME = 230;      // 화면을 건너갈 때 한 칸 구르는 시간(ms, 작을수록 빠름)
+const duoLongPush = () => isPhone() ? 90 : 220;   // 이보다 길게 옆으로 밀면 다음 제품으로 넘어갑니다(px)
+let diceAway = false;          // 주사위가 화면 밖에 나가 있고 Niche가 보이는 중
+const shopReady = () => !diceAway && shopMode && !shopCatalog && shopProgress === 1 && !throwState && !tipState && !writingOpen && window.glbDiceReady;
 
 // 위를 향한 면의 숫자(GLB 모델 기준). 자세를 주지 않으면 지금 보이는 자세로 계산합니다.
 function currentTopFace(q = dice.getWorldQuaternion(new THREE.Quaternion())) {
@@ -739,6 +745,7 @@ function startTip(dir, bump = false, mode = null, remaining = 0) {
   // 넓게 열린 동안에는 정면을 본 자세 그대로 화면 방향으로 넘어가도록, 넘어가는 축을 돌림 각도만큼 되돌려 둡니다.
   const spin = wide ? axis.clone().applyAxisAngle(UP_AXIS, -yawTo) : null;
   tipState = { start: performance.now(), dir, bump, mode, remaining, yawFrom: shopYaw, yawTo, from, spin };
+  if (LANDING_DUO && mode) tipState.time = DUO_TIP_TIME;
   if (!mode && !bump) applyManualTip(tipState);
 }
 
@@ -754,7 +761,7 @@ function keepInsideAfterResize() {
   const size = innerWidth + 'x' + innerHeight;
   if (size === lastShopSize) return;
   lastShopSize = size;
-  if (shopCatalog || tipState || throwState || drag || cellFullyInside(shopCell)) return;
+  if (diceAway || shopCatalog || tipState || throwState || drag || cellFullyInside(shopCell)) return;
   if (wideMode()) { shopCell = shopWideCell.slice(); return; }   // 넓게 열린 동안에는 +자 위를 지키도록 시작 칸으로 돌아갑니다.
   // 테두리 가장자리 범위까지 벗어난 자리를 먼저 찾고, 없으면 전체가 보이는 첫 자리로 옮깁니다.
   const center = cellAtScreen(roomRight() / 2, (roomBottom() + topBandHeight) / 2);
@@ -968,13 +975,17 @@ function openCatalog() {
 // 목록에서 람페 칸을 누르면 제품 상세 화면으로 넘어갑니다.
 function openDetail() {
   if (!shopCatalog) return;
+  clearTimeout(hoverTimer);
   catalogHover = false; catalogLeaveAt = 0;
   if (tipState?.mode === 'inPlace') tipState = null;   // 목록에서 굴러가던 중이어도 멈춥니다.
   setShopCatalog(false);
   startShop(true);   // 상세 화면은 늘 윗면 1, 정면을 바라본 자세로 시작합니다.
 }
-catalogLampe.addEventListener('pointerenter', () => { if (!isPhone()) catalogHover = true; });
-catalogLampe.addEventListener('pointerleave', () => { if (!isPhone()) catalogHover = false; });
+// 마우스가 칸에 0.5초 머물렀을 때만 반응합니다(지나가기만 하면 굴러가지 않음). 니체 칸도 같은 시간입니다(niche3d.js의 HOVER_DELAY).
+const HOVER_DELAY = 500;
+let hoverTimer = 0;
+catalogLampe.addEventListener('pointerenter', () => { clearTimeout(hoverTimer); if (!isPhone()) hoverTimer = setTimeout(() => { catalogHover = shopCatalog; }, HOVER_DELAY); });
+catalogLampe.addEventListener('pointerleave', () => { clearTimeout(hoverTimer); if (!isPhone()) catalogHover = false; });
 catalogLampe.addEventListener('focus', () => { catalogHover = true; });
 catalogLampe.addEventListener('blur', () => { if (!catalogLeaveAt) catalogHover = false; });
 catalogLampe.addEventListener('click', event => {
@@ -1150,7 +1161,10 @@ function updateShop() {
           if (finished.remaining > 1) startTip(finished.dir, false, 'entering', finished.remaining - 1);
           else finishEntering();
         } else if (finished.mode === 'leaving') {
-          if (cellOffscreen(shopCell) && cellOffscreen(crossMirror(shopCell, finished.dir))) {
+          if (LANDING_DUO && screenOf(finished.dir)[0]) {
+            if (cellOffscreen(shopCell)) { diceAway = true; dispatchEvent(new CustomEvent('landing-dice-left', { detail: screenOf(finished.dir)[0] })); }
+            else startTip(finished.dir, false, 'leaving');
+          } else if (cellOffscreen(shopCell) && cellOffscreen(crossMirror(shopCell, finished.dir))) {
             shopCell = crossMirror(shopCell, finished.dir);
             // 구매 패널이 넓게 열린 동안(데스크톱) 주사위가 화면 밖으로 나갔다 다시 들어오면 상세 사진도 첫 사진으로 돌아갑니다.
             if (wideMode()) shopGallery.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1185,6 +1199,7 @@ function updateShop() {
   }
   stage.scale.setScalar(scale);
   diceDepthScale = scale;
+  if (LANDING_VIEW) shareShadowPose(scale);
   // 윗면 숫자가 클수록 속의 조명이 밝아지고, 숫자가 바뀌면 천천히 그 밝기로 옮겨 갑니다.
   // 공중에서 구르는 동안에는 밝기·배경을 그대로 두고, 착지한 뒤에 새 숫자의 밝기로 옮겨 갑니다.
   // 주사위가 화면 밖으로 완전히 나가 있는 동안에도 마지막으로 보였을 때의 밝기·배경을 그대로 두고,
@@ -1204,6 +1219,17 @@ function updateShop() {
   updateShopPanel();
   applyLampLevel(shownGlow);
   if (LANDING_VIEW) placeLandingTag(centerPx, DICE_SIZE * scale * diceViewScale, diceVisible);
+}
+
+// 랜딩 바닥 그림자(sketch.js의 LAND_SHADOW)에 지금 주사위의 중심·세 축 방향·크기를 넘깁니다. 구르거나 던지는 중에도 실제 자세 그대로입니다.
+function shareShadowPose(scale) {
+  dice.updateWorldMatrix(true, false);
+  const q = dice.getWorldQuaternion(new THREE.Quaternion());
+  diceShadow = {
+    at: dice.localToWorld(diceMiddle.clone()).toArray(),
+    axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(axis => new THREE.Vector3(...axis).applyQuaternion(q).toArray()),
+    size: DICE_SIZE * scale,
+  };
 }
 
 function applyLampLevel(shownGlow) {
@@ -1269,7 +1295,8 @@ function endDrag(event, cancelled) {
     return;
   }
   const dx = event.clientX - d.x, dy = event.clientY - d.y;
-  if (Math.hypot(dx, dy) > 25) tipScreen(dx, dy);
+  if (LANDING_DUO && Math.abs(dx) > duoLongPush() && Math.abs(dx) > Math.abs(dy)) window.landingDice.leave(Math.sign(dx));
+  else if (Math.hypot(dx, dy) > 25) tipScreen(dx, dy);
 }
 addEventListener('pointerup', event => endDrag(event, false));
 addEventListener('pointercancel', event => endDrag(event, true));
@@ -1279,5 +1306,22 @@ addEventListener('keydown', event => {
   event.preventDefault();
   tipScreen(...keys[event.key]);
 });
+
+// landing-duo.js가 주사위를 내보내고 들여오는 데 씁니다. side: 굴러가는 화면 방향(오른쪽 1, 왼쪽 -1)
+if (LANDING_DUO) window.landingDice = {
+  leave(side) {
+    if (!shopReady() || drag) return false;
+    startTip([SCREEN_RIGHT.x * side, SCREEN_RIGHT.z * side], false, 'leaving');
+    return true;
+  },
+  // 굴러가는 방향의 반대쪽 화면 밖에서 들어와 화면 가운데에 멈춥니다.
+  enter(side) {
+    const at = n => [-SCREEN_RIGHT.x * side * n, -SCREEN_RIGHT.z * side * n];
+    let n = 1;
+    while (n < 40 && !cellOffscreen(at(n))) n++;
+    shopCell = at(n); diceAway = false;
+    startTip([SCREEN_RIGHT.x * side, SCREEN_RIGHT.z * side], false, 'entering', n);
+  },
+};
 
 load().catch(error => console.warn('3D 주사위를 불러오지 못했어요.', error));

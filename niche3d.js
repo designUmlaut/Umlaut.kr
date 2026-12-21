@@ -41,6 +41,7 @@ if (holder) {
   scene.environment = pmrem.fromScene(studio, 0.03).texture;
 
   // 정면 Top 뷰: 바로 위에서 내려다보는 정투영 카메라(원근 없음). 화면 위쪽이 메모패드의 뒤쪽(구멍 쪽)입니다.
+  const DOWN = 5.5;           // 화면에서 노트를 아래로 내린 거리(mm). 클수록 아래로 갑니다.
   const VIEW_WIDTH = 230;   // 칸 폭에 담기는 실제 크기(mm). 클수록 메모패드가 작게 보입니다.
   const camera = new THREE.OrthographicCamera(-115, 115, 144, -144, 10, 2000);
   camera.position.set(0, 600, 0);
@@ -206,8 +207,11 @@ if (holder) {
   let fan = 0;          // 펼친 정도: 0 접힘 ~ 1 끝까지 펼침
   let inDetail = false; // 상세 화면에서 쓰는 중이면 목록 칸의 마우스 올리기에는 반응하지 않습니다.
   const phone = () => innerWidth <= 600;
-  cell.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse' && !phone()) hover(true); });
-  cell.addEventListener('pointerleave', event => { if (event.pointerType === 'mouse' && !phone()) hover(false); });
+  // 마우스가 칸에 0.5초 머물렀을 때만 펼칩니다(지나가기만 하면 반응하지 않음). 람페 칸도 같은 시간입니다(dice3d.js의 HOVER_DELAY).
+  const HOVER_DELAY = 500;
+  let hoverTimer = 0;
+  cell.addEventListener('pointerenter', event => { clearTimeout(hoverTimer); if (event.pointerType === 'mouse' && !phone()) hoverTimer = setTimeout(hover, HOVER_DELAY, true); });
+  cell.addEventListener('pointerleave', event => { clearTimeout(hoverTimer); if (event.pointerType === 'mouse' && !phone()) hover(false); });
   // 키보드(Tab)로 칸에 오면 펼치고, 떠나면 닫습니다. 누르거나 클릭해서 생긴 초점에는 반응하지 않습니다.
   cell.addEventListener('focus', () => { if (cell.matches(':focus-visible')) hover(true); });
   cell.addEventListener('blur', () => { if (!cell.matches(':hover')) hover(false); });
@@ -359,10 +363,12 @@ if (holder) {
     // 펼친 부채가 칸 가운데에 오도록 메모패드를 살짝 왼쪽으로 옮깁니다.
     const spread = pages[pages.length - 1].angle / FAN_MAX;
     pad.position.x = -30 * spread;
-    pad.position.z = 2 + 18 * spread;
+    pad.position.z = DOWN + 18 * spread;
     draw();
     if (moving || !ready) requestAnimationFrame(frame); else running = false;
   }
   resize();
-  window.nicheView = { cell, holder, VIEW_WIDTH, mount, setFan };
+  // 노트를 바퀴처럼 돌립니다(랜딩에서 굴러갈 때). 라디안, 화면에서 시계 방향이 +
+  function turn(angle) { pad.rotation.y = YAW - angle; if (!running) draw(); }
+  window.nicheView = { cell, holder, VIEW_WIDTH, mount, setFan, turn };
 }

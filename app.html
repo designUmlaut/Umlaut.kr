@@ -108,7 +108,7 @@
   <script src="seed-notes.js?v=3"></script>
   <script src="writing.js?v=dice-9"></script>
   <script src="p5.min.js"></script>
-  <script src="sketch.js?v=floor-1"></script>
+  <script src="sketch.js?v=land-shadow-2"></script>
   <script src="notes.js?v=notes-drag-4"></script>
   <link rel="stylesheet" href="remember.css?v=5-haas">
   <script src="remember.js?v=2"></script>
@@ -120,18 +120,19 @@
 <link rel="stylesheet" href="lolling.css?v=5">
 <link rel="stylesheet" href="experiment.css?v=14">
 <script src="experiment.js?v=5"></script>
-<link rel="stylesheet" href="ui-style.css?v=niche-detail-2">
+<link rel="stylesheet" href="ui-style.css?v=duo-2">
 <!-- 3D 주사위: Blender에서 만든 GLB 모델과 굴림 애니메이션을 three.js로 그립니다. -->
 <script type="importmap">{ "imports": { "three": "./lib/three/three.module.min.js", "three/addons/": "./lib/three/addons/" } }</script>
-<script type="module" src="dice3d.js?v=126-niche-detail"></script>
+<script type="module" src="dice3d.js?v=129-land-shadow"></script>
 <link rel="stylesheet" href="cursor.css?v=native-1">
-<script defer src="cart.js?v=7"></script>
-<script type="module" src="niche3d.js?v=35"></script>
+<script defer src="cart.js?v=8"></script>
+<script type="module" src="niche3d.js?v=38"></script>
+<script type="module" src="landing-duo.js?v=4"></script>
 <script type="module" src="niche-detail.js?v=1"></script>
 <style>
   body.is-landing { background: #121212; }
   body.is-landing.is-landing-white { background: #fff; }
-  body.is-landing > :not(main):not(canvas):not(script):not(.top-band):not(.cart-popover):not(.landing-tag) { display: none !important; }
+  body.is-landing > :not(main):not(canvas):not(script):not(.top-band):not(.cart-popover):not(.landing-tag):not(.duo) { display: none !important; }
 </style>
 </head>
 <body>
@@ -229,6 +230,10 @@
   </div>
   <!-- 랜딩: 멈춘 주사위 옆을 따라다니는 담기 버튼(위치는 dice3d.js, 담기는 cart.js) -->
   <button id="landingTag" class="landing-tag" type="button" aria-label="Lampe 장바구니에 담기, ₩320,000"><span>Add</span><span class="landing-tag-price">₩320,000</span></button>
+  <!-- 랜딩에서 Lampe와 Niche를 굴려서 오가기(landing-duo.js) -->
+  <div id="duoStage" class="duo duo-stage" aria-label="Niche 3D 보기"><div class="duo-niche"></div></div>
+  <button id="nicheTag" class="landing-tag" type="button" tabindex="-1" aria-label="Niche 장바구니에 담기, ₩24,000"><span>Add</span><span class="landing-tag-price">₩24,000</span></button>
+  <nav class="duo duo-names" lang="de" aria-label="제품"><button type="button" data-name="lampe" aria-pressed="true">Lampe</button><button type="button" data-name="niche" aria-pressed="false">Niche</button></nav>
   <div id="cartPopover" class="cart-popover" role="dialog" aria-label="장바구니" hidden>
     <button class="cart-close" type="button" aria-label="장바구니 닫기">×</button>
     <div class="cart-card">
@@ -335,7 +340,7 @@
     <ul class="shop-panel-specs">
       <li>원형 실루엣</li>
       <li>지름 100mm 판형</li>
-      <li>물결 부조 표지</li>
+      <li>물결 부조 PLA 표지</li>
       <li>링을 축으로 펼쳐지는 속지</li>
       <li>지름 50mm 스틸 와이어 링</li>
       <li>돌려서 여닫는 잠금 장치</li>
@@ -343,7 +348,7 @@
     <ul class="shop-panel-specs shop-panel-specs-de shop-panel-de" lang="de">
       <li>Kreisförmige Silhouette</li>
       <li>Format Ø 100 mm</li>
-      <li>Einband mit Wellenrelief</li>
+      <li>PLA-Einband mit Wellenrelief</li>
       <li>Um den Ring auffächerbare Seiten</li>
       <li>Drahtseilring aus Stahl, Ø 50 mm</li>
       <li>Schraubverschluss</li>
