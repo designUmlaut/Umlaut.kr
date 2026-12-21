@@ -17,7 +17,7 @@
   try { qty = Math.max(0, parseInt(localStorage.getItem(KEY), 10) || 0); } catch (error) { qty = 0; }
 
   function render() {
-    count.hidden = qty === 0;
+    count.hidden = qty === 0;   // 담긴 제품이 있을 때만 아이콘 위에 빨간 알림 숫자가 뜹니다.
     count.textContent = qty;
     empty.hidden = qty > 0;
     item.hidden = checkout.hidden = qty === 0;
@@ -45,18 +45,23 @@
   document.querySelector('#shopPanel .shop-panel-qty-plus')?.addEventListener('click', () => { pick += 1; showPick(); });
   // '카트에 추가': 데스크톱 구매 패널과, 휴대폰 상세 화면에 복제된 버튼 모두 받습니다(복제본에는 이벤트가 따라가지 않아 문서에서 받음).
   // 데스크톱은 수량 칸에서 고른 개수만큼, 휴대폰은 하나씩 담고 장바구니 카드에서 수량을 바꿉니다.
-  document.addEventListener('click', event => {
-    const add = event.target.closest('.shop-panel-buy:not(.shop-panel-buy-now)');
-    if (!add) return;
-    const fromPanel = !!add.closest('#shopPanel');
-    setQty(qty + (fromPanel ? pick : 1));
-    if (fromPanel) { pick = 1; showPick(); }
+  function add(n) {
+    setQty(qty + n);
     open();
-    // 숫자가 바뀐 것이 보이도록 아이콘을 살짝 튕깁니다.
+    // 숫자가 바뀐 것이 보이도록 버튼을 살짝 튕깁니다.
     button.classList.remove('cart-bump'); void button.offsetWidth; button.classList.add('cart-bump');
+  }
+  document.addEventListener('click', event => {
+    const add1 = event.target.closest('.shop-panel-buy:not(.shop-panel-buy-now)');
+    if (!add1) return;
+    const fromPanel = !!add1.closest('#shopPanel');
+    add(fromPanel ? pick : 1);
+    if (fromPanel) { pick = 1; showPick(); }
   });
+  // 랜딩: 주사위 옆 'Add' 버튼은 Lampe 하나를 담습니다.
+  document.getElementById('landingTag')?.addEventListener('click', () => add(1));
   document.addEventListener('pointerdown', event => {
-    if (!popover.hidden && !popover.contains(event.target) && !button.contains(event.target) && !event.target.closest('.shop-panel-buy, .shop-panel-qty')) close();
+    if (!popover.hidden && !popover.contains(event.target) && !button.contains(event.target) && !event.target.closest('.shop-panel-buy, .shop-panel-qty, .landing-tag')) close();
   });
   document.addEventListener('keydown', event => { if (event.key === 'Escape' && !popover.hidden) close(); });
   // Shop을 떠나면 카드도 닫습니다.

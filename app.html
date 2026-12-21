@@ -108,7 +108,7 @@
   <script src="seed-notes.js?v=3"></script>
   <script src="writing.js?v=dice-9"></script>
   <script src="p5.min.js"></script>
-  <script src="sketch.js?v=landing-bg-switch-1"></script>
+  <script src="sketch.js?v=floor-1"></script>
   <script src="notes.js?v=notes-drag-4"></script>
   <link rel="stylesheet" href="remember.css?v=5-haas">
   <script src="remember.js?v=2"></script>
@@ -120,16 +120,17 @@
 <link rel="stylesheet" href="lolling.css?v=5">
 <link rel="stylesheet" href="experiment.css?v=14">
 <script src="experiment.js?v=5"></script>
-<link rel="stylesheet" href="ui-style.css?v=btnText2">
+<link rel="stylesheet" href="ui-style.css?v=soon-5">
 <!-- 3D 주사위: Blender에서 만든 GLB 모델과 굴림 애니메이션을 three.js로 그립니다. -->
 <script type="importmap">{ "imports": { "three": "./lib/three/three.module.min.js", "three/addons/": "./lib/three/addons/" } }</script>
-<script type="module" src="dice3d.js?v=121-landing-detail-look"></script>
+<script type="module" src="dice3d.js?v=125-memo-band"></script>
 <link rel="stylesheet" href="cursor.css?v=native-1">
-<script defer src="cart.js?v=4"></script>
+<script defer src="cart.js?v=6"></script>
+<script type="module" src="niche3d.js?v=25"></script>
 <style>
   body.is-landing { background: #121212; }
   body.is-landing.is-landing-white { background: #fff; }
-  body.is-landing > :not(main):not(canvas):not(script) { display: none !important; }
+  body.is-landing > :not(main):not(canvas):not(script):not(.top-band):not(.cart-popover):not(.landing-tag) { display: none !important; }
 </style>
 </head>
 <body>
@@ -177,16 +178,19 @@
           <span class="catalog-price"><span>₩320,000</span><span lang="de">210 €</span></span>
         </span>
       </a>
-      <!-- Coming Soon 칸: [테스트] 사진은 영감일기장 이미지를 흐리게(레이어 블러) 넣어 둡니다. -->
-      <div class="catalog-item is-soon is-blurred">
-        <span class="catalog-image" aria-hidden="true"><img src="assets/Inspiration%20Archiving%20Note.png" alt="" decoding="async"></span>
+      <!-- Niche 니체: 링 제본 메모패드. 3D 렌더(niche3d.js)가 칸 위에 그려지고, 마우스를 올리면(휴대폰은 누르면) 속지가 펼쳐집니다. -->
+      <div id="catalogNiche" class="catalog-item is-niche" tabindex="0" aria-label="Niche 니체, ₩24,000 16 €">
+        <span class="catalog-image niche-view" aria-hidden="true"></span>
+        <span class="catalog-caption">
+          <span class="catalog-name"><span lang="de">Niche</span><span class="ko" lang="ko">니체</span></span>
+          <span class="catalog-price"><span>₩24,000</span><span lang="de">16 €</span></span>
+        </span>
+      </div>
+      <!-- Coming Soon 칸: 사진 없이 바닥색만 둡니다. -->
+      <div class="catalog-item is-soon">
+        <span class="catalog-image" aria-hidden="true"></span>
         <span class="catalog-caption">
           <span class="catalog-name"><span lang="en">Coming Soon</span></span>
-          <span class="catalog-price"></span>
-          <!-- [테스트] 영감일기장 이름·가격(잠시 꺼 둠)
-          <span class="catalog-name"><span lang="en">Inspiration Archiving Note</span><span class="ko" lang="ko">영감일기장</span></span>
-          <span class="catalog-price"><span>₩24,000</span><span lang="de">16 €</span></span>
-          -->
         </span>
       </div>
       <div class="catalog-fill"></div>
@@ -200,13 +204,25 @@
   </section>
   <!-- Shop 구매 패널: 주사위가 처음 자리보다 왼쪽 칸으로 가면 열리고, 한 칸 더 왼쪽으로 가면 사진이 보이도록 넓어집니다(문구는 임시). -->
   <div class="top-band">
+    <!-- 상단 띠 왼쪽·오른쪽 알약 버튼(랜딩·Shop 화면). Menu·Search·Account는 아직 자리만 있습니다. -->
+    <nav class="band-nav band-left" aria-label="메인 메뉴">
+      <button class="band-pill" type="button" aria-disabled="true">Menu</button>
+      <button id="navShop" class="band-pill" type="button">Shop</button>
+      <button id="navMemo" class="band-pill" type="button">Memo</button>
+    </nav>
+    <div class="band-nav band-right">
+      <button class="band-pill band-pill-quiet" type="button" aria-disabled="true">Search</button>
+      <button class="band-pill" type="button" aria-disabled="true">Account</button>
+    </div>
     <a id="homeLogo" class="top-band-home" href="index.html" target="_top" aria-label="WÜRFEL 첫 화면으로 돌아가기"><img class="logo-graphic" src="assets/Graphic%20Logo_variable_re.png" alt=""><img class="logo-brand" src="assets/Brand_Logo.png" alt=""></a>
     <!-- 장바구니(Shop 화면, 데스크톱·휴대폰): 아이콘의 빨간 숫자는 담은 개수입니다. -->
     <button id="cartButton" class="cart-button" type="button" aria-label="장바구니" aria-expanded="false" aria-controls="cartPopover">
-      <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 3.5h2.6l2.3 11.2h11.2l2-8H6.2"/><circle cx="9" cy="19.2" r="1.3"/><circle cx="17.2" cy="19.2" r="1.3"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4h2.4l2.5 10.8h10.8L20.6 7H5.6"/><circle cx="9" cy="19" r="1.5" fill="currentColor" stroke="none"/><circle cx="16.8" cy="19" r="1.5" fill="currentColor" stroke="none"/></svg>
       <span class="cart-count" hidden>0</span>
     </button>
   </div>
+  <!-- 랜딩: 멈춘 주사위 옆을 따라다니는 담기 버튼(위치는 dice3d.js, 담기는 cart.js) -->
+  <button id="landingTag" class="landing-tag" type="button" aria-label="Lampe 장바구니에 담기, ₩320,000"><span>Add</span><span class="landing-tag-price">₩320,000</span></button>
   <div id="cartPopover" class="cart-popover" role="dialog" aria-label="장바구니" hidden>
     <button class="cart-close" type="button" aria-label="장바구니 닫기">×</button>
     <div class="cart-card">

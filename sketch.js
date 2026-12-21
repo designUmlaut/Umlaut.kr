@@ -59,6 +59,8 @@ let lastBandLook = '';
 let shopPanelBack = 0;   // 구매 패널 글자 뒤로 비쳐 보이는 밝기(0~1). 반투명 패널이라 방의 밝기가 그대로 투과됩니다.
 // Shop 방의 색감(고정)과 주사위 둘레 바닥 빛의 색감(고정). 밝기 단계에 따라 명도만 바뀝니다.
 const SHOP_ROOM_HUE = 222, SHOP_ROOM_SAT = 8;
+// 제품 목록의 Niche 칸 배경(ui-style.css의 .niche-view)도 이 람페 바닥색을 그대로 씁니다. 여기 값을 바꾸면 두 칸이 함께 바뀝니다.
+document.documentElement.style.setProperty('--shop-floor', `hsl(${SHOP_ROOM_HUE} ${SHOP_ROOM_SAT}% 97%)`);
 const SHOP_GLOW_HUE = 34, SHOP_GLOW_SAT = 45;
 // Shop 바닥(=배경) 셰이더: 방은 기본 배경색(어두운 푸른 회색)이고, 주사위 둘레에만 빛이 퍼집니다.
 // 빛의 중심은 화면에 보이는 주사위 중심을 따라가고, 윗면 숫자가 클수록 빛이 닿는 범위가 넓어집니다.
@@ -240,7 +242,6 @@ function draw() {
   if (!assetsReady) return;
   // 랜딩 페이지: 제품 상세 화면과 같은 방·바닥·그림자를 그리고, 주사위만 바깥 페이지(index.html)의 스크롤을 따라 옮깁니다. 빛 웅덩이는 화면 가운데에 그대로 있습니다.
   if (LANDING_VIEW) {
-    shopRoomShiftY = shopRoomGoalY = window.landingShiftY || 0;
     const goal = window.landingBg === 'white' ? 1 : 0;
     landingWhite = lerp(landingWhite, goal, 1 - Math.exp(-Math.min(deltaTime, 100) / 150));
     if (Math.abs(landingWhite - goal) < .002) landingWhite = goal;

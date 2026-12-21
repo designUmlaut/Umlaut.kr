@@ -455,10 +455,14 @@ body.is-shop .cart-button { display: flex; }
  .catalog-price { text-align: right; }
  .catalog-name [lang="de"] { font-weight: 400; }
  .is-soon .catalog-caption { color: #9a9a9a; }
- /* [테스트] Coming Soon 칸 사진(영감일기장): 칸 가운데에 75% 크기로 두고, 품절 제품처럼 흐리게(레이어 블러) 보여 줍니다. */
- .is-blurred .catalog-image { position: relative; overflow: hidden; }
- .is-blurred .catalog-image { display: flex; align-items: center; justify-content: center; }
- .is-blurred .catalog-image img { display: block; width: 75%; height: 75%; object-fit: contain; filter: blur(5px); }   /* 칸의 75% 크기 */
+/* Coming Soon 칸: 제품 사진 없이, 무엇인지 알 수 없는 실루엣과 그림자를 블러로 흐리게 보여 줍니다. 글자 칸 높이는 이름이 두 줄인 칸과 맞춥니다.
+   --soon-blur를 키우면 더 뿌옇게 됩니다(칸 폭에 대한 비율). */
+ .is-soon { --soon-blur: 1.1vw; }
+ .is-soon .catalog-image { position: relative; overflow: hidden; background: var(--shop-floor, #f7f7f7); }
+ .is-soon .catalog-image::before, .is-soon .catalog-image::after { content: ''; position: absolute; left: 50%; top: 50%; }
+ .is-soon .catalog-image::before { width: 42%; aspect-ratio: 1; transform: translate(-32%, -38%); border-radius: 50%; background: #55555a; opacity: .22; filter: blur(calc(var(--soon-blur) * 1.7)); }
+ .is-soon .catalog-image::after { width: 42%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: linear-gradient(135deg, #dededf 10%, #c6c6c9 50%, #98989d 100%); filter: blur(var(--soon-blur)); }
+ .is-soon .catalog-name { min-height: 2.9em; }
  /* [테스트] 영감일기장 영문 이름 굵기(이름을 다시 켤 때 함께 켭니다)
  .catalog-name [lang="en"] { font-weight: 400; }
  */
@@ -477,8 +481,13 @@ body.is-shop .cart-button { display: flex; }
 /* 휴대폰: 칸 두 개가 화면 폭을 반씩 나누고, 인용문은 왼쪽 끝 맞춤('람페' 글자 시작과 같은 위치)입니다. */
 @media (max-width: 600px) {
  .catalog-item { width: 50vw; }
- .catalog-item.is-soon { border-right: 0; }
- .catalog-fill { display: none; }
+ .is-soon { --soon-blur: 2.2vw; }
+ .catalog-row { flex-wrap: wrap; }   /* 휴대폰은 두 칸씩, Coming Soon은 다음 줄 왼쪽에 놓입니다. */
+ body.catalog-detail .catalog-fill { display: none; }
+ /* 작은 휴대폰에서 목록이 화면보다 길면 위아래로 넘겨 봅니다. */
+ body.is-shop.shop-catalog .catalog { overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
+ body.is-shop.shop-catalog .catalog::-webkit-scrollbar { display: none; }
+ .catalog-rest { flex: 1 0 auto; padding-top: 28px; }
  .catalog-window, .catalog-image { max-height: none; }
  .catalog-caption { gap: 8px; padding: 12px 14px 16px; font-size: 12px; }
  .catalog-quote { padding: 0 14px; text-align: left; font-size: 7pt; }   /* 휴대폰 목록 아래 인용문 크기(유로 가격보다 2pt 작게) */   /* 휴대폰 목록 아래 인용문 크기(유로 가격보다 2pt 작게) */
@@ -489,7 +498,7 @@ body.is-shop .cart-button { display: flex; }
  /* 이름·가격 아래로 구매하기·카트에 추가 → 제품 설명(한국어·독일어) → 상세 사진 → 인용문이 이어지고, 화면 전체가 위아래로 스크롤됩니다. */
  body.catalog-detail .catalog { overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
  body.catalog-detail .catalog::-webkit-scrollbar { display: none; }
- body.catalog-detail.catalog-detail-down .catalog { overflow: hidden; }
+ body.is-shop.catalog-detail.catalog-detail-down .catalog { overflow: hidden; }
  body.catalog-detail .catalog-item.is-soon { display: none; }
  body.catalog-detail #catalogLampe { width: 100vw; border-right: 0; border-bottom: 0; cursor: default; }
  /* 휴대폰 브라우저가 링크를 누를 때 칸 전체(이름·가격 띠까지)에 회색으로 번쩍이는 표시를 끄고, 길게 눌러도 글자가 선택되지 않게 합니다.
@@ -520,3 +529,87 @@ body.is-shop .cart-button { display: flex; }
  .catalog-detail-info .shop-panel-gallery img { width: 100%; aspect-ratio: 4 / 5; object-fit: contain; background: #fff; }
  body.catalog-detail .catalog-rest { flex: none; padding-top: 28px; border-top: 1px solid #121212; }
 }
+
+/* ───────── 상단 띠·알약 버튼(랜딩·Shop 공통 톤) ─────────
+   띠는 화면 배경과 같은 색에 구분선 없이, 왼쪽(Menu·Shop·Memo)과 오른쪽(Search·Account·담은 개수) 알약 버튼이 놓입니다. */
+:root { --pill-bg: #ececec; --pill-bg-hover: #e1e1e1; --pill-ink: #121212; --pill-quiet: #b2b2b2; --pill-active-bg: #8d8d8d; --pill-h: 38px; --band-side: 28px; }
+.band-nav { display: none; }
+body.is-shop .band-nav { display: flex; position: absolute; top: 50%; transform: translateY(-50%); gap: 8px; }
+.band-left { left: var(--band-side); }
+.band-right { right: calc(var(--band-side) + var(--pill-h) + 8px); }   /* 맨 오른쪽은 담은 개수 알약 */
+body.is-shop .top-band { border-bottom: 0; }
+body.is-shop .mode-memo { display: none !important; }   /* 예전 Memo 버튼은 띠의 Memo 알약이 대신합니다. */
+.band-pill, body.is-shop .cart-button, .landing-tag {
+ box-sizing: border-box; height: var(--pill-h); padding: 0 17px; border: 0; border-radius: 999px;
+ background: var(--pill-bg); color: var(--pill-ink); cursor: pointer; white-space: nowrap;
+ font: 400 15px/var(--pill-h) 'Wuerfel Latin', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif; letter-spacing: .02em;
+ transition: background .2s, color .2s, transform .15s;
+}
+@media (hover: hover) { .band-pill:not([aria-disabled="true"]):hover, body.is-shop .cart-button:hover, .landing-tag:hover { background: var(--pill-bg-hover); } }
+.band-pill:active, .landing-tag:active { transform: scale(.96); }
+.cart-button:active { transform: translateY(-50%) scale(.96); }
+.band-pill[aria-disabled="true"] { cursor: default; }
+.band-pill-quiet { color: var(--pill-quiet); }
+.band-pill.is-active, .band-pill.is-active:hover { background: var(--pill-active-bg); color: #fff; }
+.band-pill:focus-visible, .cart-button:focus-visible, .landing-tag:focus-visible { outline: 2px solid #8a8a8a; outline-offset: 2px; }
+/* 장바구니 알약: 카트 아이콘. 담긴 제품이 있으면 아이콘 위에 빨간 알림 숫자가 뜹니다(모양은 맨 아래 규칙). */
+body.is-shop .cart-button { right: var(--band-side); width: auto; min-width: var(--pill-h); padding: 0 14px; color: var(--pill-ink); }
+/* 랜딩의 'Add · 가격' 알약: 멈춘 주사위 옆을 따라다니고, 움직이는 동안에는 흐려져 사라집니다. */
+.landing-tag { display: none; }
+body.is-landing .landing-tag {
+ display: inline-flex; align-items: center; gap: 12px; position: fixed; z-index: 6; top: 0; left: 0;
+ opacity: 0; pointer-events: none; transition: opacity .25s, background .2s;
+}
+body.is-landing .landing-tag.is-shown { opacity: 1; pointer-events: auto; }
+.landing-tag-price { color: #6f6f6f; }
+@media (max-width: 600px) {
+ :root { --pill-h: 30px; --band-side: 12px; }
+ body.is-shop .band-nav { gap: 6px; }
+ .band-pill, body.is-shop .cart-button, .landing-tag { padding: 0 12px; font-size: 13px; }
+ body.is-shop .cart-button { padding: 0 11px; }
+ .band-left .band-pill[aria-disabled="true"], .band-right { display: none !important; }   /* 휴대폰은 Shop·Memo와 담은 개수만 */
+}
+/* 흰 배경 랜딩: 띠도 흰색, 로고는 #121212(휴대폰 포함, 윗면 숫자와 상관없이) */
+body.is-landing-white .top-band { background: #fff !important; }
+body.is-landing-white .logo-brand { filter: invert(.0706) !important; }
+/* Niche 니체 칸: 람페 칸과 같은 연회색 바닥 위에 배경 없는 3D 메모패드(niche3d.js)를 그립니다. */
+.niche-view { position: relative; overflow: hidden; background: var(--shop-floor, #f7f7f7);   /* 람페 칸 바닥색과 같은 값(sketch.js에서 정함) */ transition: background-color .6s ease-out; }
+.is-niche.is-open .niche-view { background-color: #030303; }   /* 람페에 불이 켜졌을 때의 배경과 같은 검정(sketch.js의 vec3(0.012)) */
+.niche-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.is-niche { cursor: default; }
+.is-niche:focus-visible { outline: 2px solid #121212; outline-offset: -4px; }
+body.catalog-detail .catalog-item.is-niche { display: none; }
+@media (max-width: 600px) { .catalog-item.is-niche { border-right: 0; } }
+/* Memo 화면(어두운 바닥)의 상단 띠: Shop과 같은 알약 버튼·로고 배치, 명도만 뒤집어 잘 보이게 합니다. */
+body:not(.is-shop):not(.is-writing) .band-nav { display: flex; position: absolute; top: 50%; transform: translateY(-50%); gap: 8px; }
+body:not(.is-shop):not(.is-writing) .cart-button { display: flex; right: var(--band-side); width: auto; min-width: var(--pill-h); padding: 0 14px; }
+body:not(.is-shop):not(.is-writing) .band-pill, body:not(.is-shop):not(.is-writing) .cart-button {
+ box-sizing: border-box; height: var(--pill-h); border: 0; border-radius: 999px; background: #2a2a2a; color: #ededed; cursor: pointer; white-space: nowrap;
+ font: 400 15px/var(--pill-h) 'Wuerfel Latin', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif; letter-spacing: .02em; transition: background .2s, color .2s, transform .15s;
+}
+body:not(.is-shop):not(.is-writing) .band-pill { padding: 0 17px; }
+body:not(.is-shop):not(.is-writing) .band-pill-quiet { color: #6a6a6a; }
+body:not(.is-shop):not(.is-writing) .band-pill.is-active { background: #e6e6e6; color: #121212; }
+@media (hover: hover) { body:not(.is-shop):not(.is-writing) .band-pill:not([aria-disabled="true"]):not(.is-active):hover, body:not(.is-shop):not(.is-writing) .cart-button:hover { background: #363636; } }
+body:not(.is-shop):not(.is-writing) .top-band { border-bottom: 0; }
+body:not(.is-shop) .logo-graphic { display: none !important; }
+body:not(.is-shop):not(.is-writing) .logo-brand { display: block; height: 24px; filter: invert(1); }
+body:not(.is-shop):not(.is-writing) .mode-studio, body:not(.is-shop):not(.is-writing) .mode-shop { display: none !important; }
+@media (max-width: 600px) {
+ body:not(.is-shop):not(.is-writing) .band-nav { gap: 6px; }
+ body:not(.is-shop):not(.is-writing) .band-pill, body:not(.is-shop):not(.is-writing) .cart-button { padding: 0 12px; font-size: 13px; }
+ body:not(.is-shop):not(.is-writing) .logo-brand { height: 18px; }
+}
+/* 장바구니 아이콘 위의 빨간 알림 숫자(랜딩·Shop·Memo 공통). 담긴 제품이 없으면 숨습니다. */
+:root { --badge: 18px; --badge-color: #f04e45; }
+body .top-band .cart-button { display: flex; align-items: center; justify-content: center; width: calc(var(--pill-h) + 10px); padding: 0; overflow: visible; }
+body.is-writing .top-band .cart-button { display: none; }
+.cart-button svg { width: 22px; height: 22px; flex: none; position: relative; top: 2px; left: -2px; }
+.cart-button .cart-count {
+ position: absolute; top: 1px; left: calc(50% + 2px); right: auto; box-sizing: border-box; min-width: var(--badge);   /* 카트 아이콘의 오른쪽 위에 겹칩니다 */ height: var(--badge); padding: 0 5px; border-radius: 999px;
+ background: var(--badge-color); color: #fff; font: 500 11px/var(--badge) 'Wuerfel Latin', -apple-system, sans-serif; letter-spacing: 0; text-align: center;
+}
+.cart-button .cart-count[hidden] { display: none; }
+.cart-button.cart-bump .cart-count { animation: cart-bump .35s ease-out; }
+.band-right { right: calc(var(--band-side) + var(--pill-h) + 18px) !important; }
+@media (max-width: 600px) { :root { --badge: 16px; } .cart-button svg { width: 18px; height: 18px; } .cart-button .cart-count { top: -2px; left: calc(50% + 1px); font-size: 10px; padding: 0 4px; } }

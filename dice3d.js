@@ -496,17 +496,6 @@ function render() {
   const drawn = renderer.getSize(new THREE.Vector2());
   if (drawn.x !== innerWidth || drawn.y !== innerHeight) resize();
   updateLook();
-  if (LANDING_VIEW) {
-    mixer.setTime(clipDuration - 1e-4);
-    dice.quaternion.copy(faceQuaternion);
-    stage.position.set(-restCenter.x, DICE_SIZE / 2 - restCenter.y, -restCenter.z);
-    stage.scale.setScalar(1);
-    updateCamera();
-    applyLampLevel((LANDING_TOP - 1) / 5);
-    updateCatalogLook();
-    renderWithBacklight(1);
-    return;
-  }
   // 새로 굴리기 시작했으면, 이번 결과 면에 맞는 자세를 모델에 미리 돌려 둡니다.
   if (throwState && throwState !== currentRoll) {
     currentRoll = throwState;
@@ -531,7 +520,7 @@ function render() {
   // 화면 크기에 맞춘 크기와, 기록 화면에서 왼쪽 아래로 옮겨 가는 이동을 p5와 똑같이 맞춥니다.
   // (Shop의 화면 경계 판정이 이번 프레임의 화면 크기를 쓰도록 updateShop보다 먼저 맞춥니다.)
   updateCamera();
-  if (shopMode && !wasShop) { if (shopCatalog) startCatalog(); else startShop(); updateCamera(); }   // 시작 자리는 카메라를 맞춘 뒤에 계산합니다.
+  if (shopMode && !wasShop) { if (LANDING_VIEW) startLanding(); else if (shopCatalog) startCatalog(); else startShop(); updateCamera(); }   // 시작 자리는 카메라를 맞춘 뒤에 계산합니다.
   updateShop();
   // 휴대폰에서 구석으로 내려간 작은 주사위는 스크롤되는 내용에 가려지지 않게 화면 위층에 그립니다.
   renderer.domElement.style.zIndex = innerWidth <= 600 && !lollingWorld && writingViewProgress > .5 ? '6' : '1';
@@ -582,7 +571,7 @@ function currentTopFace(q = dice.getWorldQuaternion(new THREE.Quaternion())) {
 // 화면에서 민 방향을 바닥의 네 방향 중 가장 가까운 쪽으로 바꿔 한 칸 넘깁니다.
 function tipScreen(sx, sy) {
   // 구매 패널이 넓게 열린 동안(데스크톱): 바닥의 칸 방향 대신, 화면에서 정확히 수평·수직으로 보이는 바닥 방향으로 한 칸 넘깁니다.
-  if (wideMode()) {
+  if (frontMode()) {
     const across = Math.abs(sx) > Math.abs(sy), s = Math.sign(across ? sx : sy);
     const w = across ? SCREEN_RIGHT.clone().multiplyScalar(s) : SCREEN_BACK.clone().multiplyScalar(-s);
     startTip([w.x, w.z], offWideCross(across ? [s, 0] : [0, s]));
@@ -595,6 +584,8 @@ function tipScreen(sx, sy) {
 // 주사위는 시작 칸(좁은 공간 가운데)을 지나는 화면 수평선·수직선(+자) 위에서만 움직이고, 멈추면 늘 한 면이 정면(카메라)을 바라봅니다.
 // 직선을 벗어나는 쪽으로 굴리면 제자리에서 살짝 흔들리기만 합니다. 오른쪽으로 굴려 패널을 좁힐 때는 그대로 굴러가고, 그 뒤로는 다시 자유롭게 움직입니다.
 const wideMode = () => !!shopWideCell && !isPhone() && !shopCatalog;
+// 랜딩도 제품 상세 화면처럼 멈추면 한 면이 정면을 보고, 화면의 가로·세로 방향으로 구릅니다(+자로 묶지는 않음).
+const frontMode = () => wideMode() || LANDING_VIEW;
 const ON_LINE = 0.05;
 const FRONT_ANGLE = Math.atan2(-SCREEN_RIGHT.z, SCREEN_RIGHT.x);   // 바닥의 x축을 화면 오른쪽 방향으로 돌리는 각도
 // 바닥 방향 → 화면 방향([오른쪽 ±1, 0] 또는 [0, 아래 ±1])
@@ -743,7 +734,7 @@ function startTip(dir, bump = false, mode = null, remaining = 0) {
   // 넘어간 뒤 위로 올 숫자를 미리 구해, 넘어가는 동안 그 숫자의 멈춤 각도로 서서히 돌아가게 합니다.
   const axis = UP_AXIS.clone().cross(new THREE.Vector3(dir[0], 0, dir[1]));
   const landed = new THREE.Quaternion().setFromAxisAngle(axis, Math.PI / 2).multiply(from);
-  const wide = wideMode();
+  const wide = frontMode();
   const yawTo = bump ? shopYaw : wide ? frontYaw() : REST_YAWS[(currentTopFace(landed) - 1) % REST_YAWS.length];
   // 넓게 열린 동안에는 정면을 본 자세 그대로 화면 방향으로 넘어가도록, 넘어가는 축을 돌림 각도만큼 되돌려 둡니다.
   const spin = wide ? axis.clone().applyAxisAngle(UP_AXIS, -yawTo) : null;
@@ -806,6 +797,7 @@ function setShopPanel(stage) {
 // 좁은 공간의 가장자리를 넘어 저절로 되돌아오는 동안에는 넓게 열린 상태를 그대로 둡니다.
 // 판정은 손으로 굴리기 시작하는 순간에 합니다(프레임이 밀려 굴림이 한 프레임에 끝나도 놓치지 않게).
 function applyManualTip(tip) {
+  if (LANDING_VIEW) return;   // 랜딩에는 구매 패널이 없습니다.
   const [dx, dz] = tip.dir, column = shopCell[0] + dx;
   document.body.classList.remove('shop-at-start');
   // 휴대폰: 위로 굴리면 패널이 아래에서 올라옵니다. 올라온 동안은 패널 위쪽 공간 안에서 자유롭게 굴리고,
@@ -832,7 +824,7 @@ const shopStartHint = document.querySelector('.shop-start-hint');
 let throwingHome = false;
 // Shop에서 던지면(데스크톱) 주사위가 시작 자리로 날아가 윗면 1로 떨어지고, 패널과 사진도 시작 상태로 돌아갑니다.
 function throwShopDice() {
-  if (innerWidth <= 600) { rollDice(); return; }
+  if (innerWidth <= 600 || LANDING_VIEW) { rollDice(); return; }   // 랜딩은 그 자리에 다시 떨어집니다.
   rollDice(1);
   if (!throwState) return;
   setActiveFace(null);
@@ -869,6 +861,55 @@ function startShop(restart = false, keepFace = false) {
   lastShopSize = innerWidth + 'x' + innerHeight;
 }
 // The header logo is a native link to the top-level home page.
+
+// 랜딩: 화면 가운데에서 윗면 5·정면 1인 상세 화면 자세로 시작해, 상세 화면처럼 잡아 굴리고 던질 수 있습니다(구매 패널은 없음).
+function startLanding() {
+  if (throwState) { throwState = null; currentRoll = null; lift = 0; }
+  shopCell = [0, 0]; shopWideCell = null; tipState = null; drag = null; heldLift = 0; shopYaw = 0;
+  shownGlow = diceGlowLevel = (LANDING_TOP - 1) / 5;   // 첫 화면부터 윗면 숫자의 밝기로 켜 둡니다.
+  shopRoomGoal = shopRoomShift = 0; shopRoomGoalY = shopRoomShiftY = 0;
+  lastShopSize = innerWidth + 'x' + innerHeight;
+}
+// 멈춘 주사위 옆을 따라다니는 'Add · 가격' 버튼. 구르거나 잡고 있거나 던지는 동안에는 숨었다가, 멈추면 다시 나타납니다.
+const landingTag = document.getElementById('landingTag');
+const LANDING_TAG_GAP = 18;   // 주사위 옆면과 버튼 사이(px)
+function placeLandingTag(center, size, visible) {
+  if (!landingTag) return;
+  const resting = visible && !tipState && !throwState && !drag && heldLift < 1;
+  landingTag.classList.toggle('is-shown', resting);
+  landingTag.tabIndex = resting ? 0 : -1;
+  const width = landingTag.offsetWidth, height = landingTag.offsetHeight;
+  let x, y;
+  if (isPhone()) { x = center.x - width / 2; y = center.y + size * 0.95; }   // 휴대폰: 그림자 아래 가운데
+  else { x = center.x + size * 0.5 + LANDING_TAG_GAP; y = center.y - size * 0.62 - height; }   // 웹: 늘 주사위 오른쪽 위
+  landingTag.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+}
+// 상단 띠의 Shop·Memo 알약 버튼: 바깥 페이지(index.html)의 주소 끝(#shop, #memo)을 바꿔 화면을 옮깁니다.
+function goView(name) {
+  try {
+    if (window.top !== window && window.top.location.hash !== '#' + name) { window.top.location.hash = name; return; }
+  } catch (error) { /* 바깥 페이지에 닿을 수 없으면 이 창에서 엽니다. */ }
+  location.replace('app.html?view=' + name);
+}
+const navShop = document.getElementById('navShop');
+navShop.addEventListener('click', () => {
+  if (LANDING_VIEW || !shopMode) { goView('shop'); return; }
+  if (wasShop && (!shopCatalog || catalogDetail)) {   // 제품 상세 화면에서는 제품 목록으로 돌아갑니다.
+    tipState = null; drag = null; heldLift = 0;
+    document.body.style.cursor = '';
+    openCatalog();
+  }
+});
+document.getElementById('navMemo').addEventListener('click', () => { if (LANDING_VIEW || shopMode) goView('memo'); });   // Memo 화면에서는 그대로
+// 지금 보고 있는 화면의 알약을 진하게 표시합니다(랜딩은 표시 없음).
+const navMemo = document.getElementById('navMemo');
+function markNav() {
+  const shop = document.body.classList.contains('is-shop');
+  navShop.classList.toggle('is-active', shop && !LANDING_VIEW);
+  navMemo.classList.toggle('is-active', !shop && !LANDING_VIEW);
+}
+new MutationObserver(markNav).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+markNav();
 
 // 제품 상세 화면(웹: 구매 패널 화면, 휴대폰: 큰 칸 상세 화면): 왼쪽 위 Memo 버튼이 'Shop' 버튼이 되어, 누르면 먼저 제품 목록으로 돌아갑니다(목록에서는 다시 Memo).
 const modeMemo = document.getElementById('memoButton');
@@ -1033,6 +1074,7 @@ function updateCatalog() {
 }
 function updateShopPanel() {
   if (shopCatalog) { updateCatalog(); return; }
+  if (LANDING_VIEW) { setShopPanel(0); shopRoomGoal = 0; shopRoomGoalY = 0; return; }
   const column = shopCell[0] + (tipState ? tipState.dir[0] : 0);
   if (throwingHome && !throwState) { throwingHome = false; document.body.classList.add('shop-at-start'); }
   if (shopWideCell) shopStartHint.style.left = `${roomRight() / 2}px`;
@@ -1126,7 +1168,7 @@ function updateShop() {
   } else {
     // 멈춰 있을 때: 윗면 숫자에 맞는 각도로 살짝 돌아 앉습니다.
     // 구매 패널이 넓게 열린 동안(데스크톱)에는 숫자와 상관없이 한 면이 정면을 바라봅니다.
-    const targetYaw = wideMode() ? frontYaw() : REST_YAWS[(currentTopFace() - 1) % REST_YAWS.length];
+    const targetYaw = frontMode() ? frontYaw() : REST_YAWS[(currentTopFace() - 1) % REST_YAWS.length];
     shopYaw += (targetYaw - shopYaw) * (1 - Math.exp(-dt / SETTLE_TIME));
     dice.quaternion.copy(rootQuaternion.clone().invert().multiply(yawAround(shopYaw)).multiply(rootQuaternion).multiply(faceQuaternion));
   }
@@ -1161,6 +1203,7 @@ function updateShop() {
   if (!throwState && diceVisible) shownGlow += (glowTarget - shownGlow) * (1 - Math.exp(-dt / 380));
   updateShopPanel();
   applyLampLevel(shownGlow);
+  if (LANDING_VIEW) placeLandingTag(centerPx, DICE_SIZE * scale * diceViewScale, diceVisible);
 }
 
 function applyLampLevel(shownGlow) {
