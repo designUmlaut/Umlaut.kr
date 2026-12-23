@@ -30,7 +30,7 @@ export const OUTLINE = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THRE
 // - 빛을 덜 받는 면도 회색으로 죽지 않도록, 속에서 투과된 따뜻한 빛이 패널 전체에 깔려 있습니다
 // - 패널 둘레에는 속의 빛이 새어 나오는 얇은 테두리 빛
 // - 표면에는 은은한 서리 낀 듯한 노이즈
-// - 파인 눈은 얇아서 빛이 더 비친 것처럼 따뜻하게 빛남
+// - 파인 눈은 패널과 같은 밀도의 재질이라 더 밝게 빛나지 않음(눈은 홈의 입체 음영으로만 보임)
 // 패널은 반지름 약 54mm, 윗면은 중심에서 약 60.5mm, 눈의 바닥은 약 55.5mm에 있습니다(모델 기준, 미터 단위).
 const PANEL_RADIUS = 0.054;
 export const ACRYLIC = new THREE.MeshPhysicalMaterial({
@@ -58,7 +58,11 @@ export const PIT_WARM = { value: 0 };
 export const CATALOG_LIT = { value: 0 };
 // 휴대폰 큰 칸 상세 화면에서 불 켠 모습의 밝기 배율: 윗면 1·2는 1(지금 밝기), 3 → 6으로 갈수록 속 광원이 점점 밝아집니다.
 export const LAMP_BOOST = { value: 1 };
-export const LAMP_BOOST_TOP = 1.8;   // 윗면 6의 밝기(윗면 2의 몇 배인지)
+export const LAMP_BOOST_TOP = 1.8;
+// 주광의 방향(월드 기준, js/dice/look.js가 매 프레임 채움): 파인 눈의 벽에 빛 방향에 맞는 음영을 넣는 데 씁니다.
+export const SUN_DIR = { value: new THREE.Vector3(0, 1, 0) };
+// 파인 눈 음영의 세기: shadow는 빛을 등진 벽이 어두워지는 정도, floor는 눈 바닥이 살짝 가라앉는 정도(0이면 끔)
+const PIT_SHADE = { shadow: 0.38, lit: 0.06, floor: 0.07 };   // 윗면 6의 밝기(윗면 2의 몇 배인지)
 ACRYLIC.onBeforeCompile = shader => {
   shader.uniforms.uGlowLevel = GLOW_LEVEL;
   shader.uniforms.uOff = OFF_LOOK;
@@ -68,9 +72,17 @@ ACRYLIC.onBeforeCompile = shader => {
   shader.uniforms.uPitWarm = PIT_WARM;
   shader.uniforms.uCatalogLit = CATALOG_LIT;
   shader.uniforms.uLampBoost = LAMP_BOOST;
+  shader.uniforms.uSunDir = SUN_DIR;
   shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', '#include <common>\nvarying vec3 vObjectNormal;\nvarying vec3 vObjectPosition;\nvarying vec2 vLampOffset;')
-    .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvObjectNormal = objectNormal;\nvObjectPosition = position;')
+    .replace('#include <common>', '#include <common>\nvarying vec3 vObjectNormal;\nvarying vec3 vObjectPosition;\nvarying vec2 vLampOffset;\nvarying vec3 vWorldNormal;\nvarying vec3 vWorldFace;')
+    .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+      vObjectNormal = objectNormal;
+      vObjectPosition = position;
+      // 이 점이 속한 패널의 바깥 방향(가장 멀리 뻗은 축)과 점의 법선을 월드 기준으로 넘깁니다.
+      vec3 reachV = abs(position);
+      vec3 faceV = reachV.x > reachV.y && reachV.x > reachV.z ? vec3(sign(position.x), 0.0, 0.0) : reachV.y > reachV.z ? vec3(0.0, sign(position.y), 0.0) : vec3(0.0, 0.0, sign(position.z));
+      vWorldNormal = normalize(mat3(modelMatrix) * objectNormal);
+      vWorldFace = normalize(mat3(modelMatrix) * faceV);`)
     // 화면에서 주사위 중심(속 전구)까지의 거리(모델 단위): 전구가 패널 너머로 비치는 자리를 정합니다.
     .replace('#include <project_vertex>', '#include <project_vertex>\nvLampOffset = (mvPosition.xy - (modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xy) / length(modelViewMatrix[0].xyz);');
   shader.fragmentShader = shader.fragmentShader
@@ -78,6 +90,8 @@ ACRYLIC.onBeforeCompile = shader => {
       varying vec3 vObjectNormal;
       varying vec3 vObjectPosition;
       varying vec2 vLampOffset;
+      varying vec3 vWorldNormal, vWorldFace;
+      uniform vec3 uSunDir;
       uniform float uCatalogLit, uLampBoost;
       uniform float uGlowLevel;
       uniform float uOff;
@@ -126,9 +140,6 @@ ACRYLIC.onBeforeCompile = shader => {
       float glow = (0.2 + 0.12 * uGlowLevel) + pow(1.0 - edge, 1.5 - 0.4 * uGlowLevel) * (0.32 + 0.2 * uGlowLevel) + smoothstep(0.9, 1.0, edge) * (0.18 + 0.1 * uGlowLevel);
       // 밝아져도 하얗게 날아가지 않고 따뜻한 빛으로 남도록, 빛 색을 단계에 따라 살구빛 쪽으로 기울입니다.
       totalEmissiveRadiance *= glow * (0.92 + 0.12 * grain) * mix(vec3(1.0), vec3(1.0, 0.84, 0.66), uGlowLevel);
-      totalEmissiveRadiance += vec3(0.32, 0.2, 0.1) * pit * (1.0 - edge * 0.5) * (1.0 + 0.8 * uGlowLevel);
-      // 밝을 때 눈(얇은 곳)은 바탕보다 한층 밝게 비쳐 숫자가 잘 보입니다.
-      totalEmissiveRadiance += vec3(0.42, 0.34, 0.25) * pit * uGlowLevel;
       // 윗면 1(꺼짐): 빛나는 느낌 없이 고르게 밝은 미색 패널(눈의 빛은 끄고, 패널 빛은 중성 미색으로 약하게)
       totalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(${OFF_IVORY.join(", ")}) * ${OFF_GLOW.toFixed(3)} * (0.75 + 0.25 * (1.0 - edge)) * (1.0 - 0.6 * pit), uOff);
       // B-1의 미색 산란광: 패널 색조만 따뜻하게, 산란광 세기는 유지.
@@ -148,10 +159,18 @@ ACRYLIC.onBeforeCompile = shader => {
       lamp = mix(lamp, vec3(1.0, 0.6, 0.2), lampWarm * (0.25 + 0.6 * lampBody));
       lamp = mix(lamp, vec3(1.5, 1.3, 0.8), lampHot * (0.35 + 0.65 * lampBody));
       lamp += vec3(0.2, 0.13, 0.05) * smoothstep(0.9, 1.0, edge);
-      lamp *= (1.0 + 0.22 * pit) * (0.95 + 0.1 * grain) * (0.78 + 0.4 * uGlowLevel);
+      lamp *= (0.95 + 0.1 * grain) * (0.78 + 0.4 * uGlowLevel);
       // 불 켠 모습의 채도를 낮춰 크림빛에 가깝게 합니다(0이면 원래 금빛, 1이면 완전한 크림빛).
       lamp = mix(lamp, dot(lamp, vec3(0.2126, 0.7152, 0.0722)) * catalogCream, 0.4);
       // 불 켠 모습 전체 밝기(1이면 원래 밝기).
       lamp *= 1.4 * uLampBoost;
-      totalEmissiveRadiance = mix(totalEmissiveRadiance, lamp, uCatalogLit);`);
+      totalEmissiveRadiance = mix(totalEmissiveRadiance, lamp, uCatalogLit);`)
+    // 파인 눈의 입체 음영(패널 밝기는 그대로): 빛 쪽 벽은 그늘지고(오목하니까), 반대쪽 벽은 살짝 밝게, 바닥은 아주 조금 가라앉힙니다.
+    .replace('#include <opaque_fragment>', `
+      vec3 wallSide = vWorldNormal - vWorldFace * dot(vWorldNormal, vWorldFace);
+      vec3 sunSide = uSunDir - vWorldFace * dot(uSunDir, vWorldFace);
+      float facing = length(wallSide) > 1e-4 && length(sunSide) > 1e-4 ? dot(normalize(wallSide), normalize(sunSide)) : 0.0;
+      float pitShade = 1.0 + wall * (facing < 0.0 ? ${PIT_SHADE.shadow.toFixed(3)} * facing : ${PIT_SHADE.lit.toFixed(3)} * facing) - floorPit * (1.0 - wall) * ${PIT_SHADE.floor.toFixed(3)};
+      outgoingLight *= mix(1.0, pitShade, 1.0 - 0.5 * uCatalogLit);   // 불 켠 모습에서는 절반 세기
+      #include <opaque_fragment>`);
 };

@@ -1,7 +1,7 @@
 // 주사위의 겉모습: 재질 고르기, 밝기 단계, 제품 목록의 실사 조명과 접지 그림자.
 import * as THREE from 'three';
 import { scene, sun, fillLight, innerLight, ROOM_ENV, STUDIO_ENV, catalogLook } from './scene.js';
-import { ACRYLIC, GLOW_LEVEL, DICE_DIM_ABOVE_TWO, OFF_LOOK, OFF_FROST, OFF_STEEL_ROUGHNESS, OFF_STEEL_SHINE, FROST_MILK, FROST_RIM, FROST_SEE, PIT_WARM, CATALOG_LIT, LAMP_BOOST, LAMP_BOOST_TOP } from './materials.js';
+import { ACRYLIC, GLOW_LEVEL, DICE_DIM_ABOVE_TWO, OFF_LOOK, OFF_FROST, OFF_STEEL_ROUGHNESS, OFF_STEEL_SHINE, FROST_MILK, FROST_RIM, FROST_SEE, PIT_WARM, SUN_DIR, CATALOG_LIT, LAMP_BOOST, LAMP_BOOST_TOP } from './materials.js';
 import { toonMeshes, steelMaterials, outline } from './model.js';
 
 // Memo는 툰 재질, Shop·랜딩은 실물 재질입니다. 모델을 불러온 뒤 한 번만 부릅니다.
@@ -43,6 +43,7 @@ export function updateCatalogLook() {
   const look = catalogLook();
   // 주광은 왼쪽 위 앞에서(왼쪽 면과 윗면이 밝게), 보조광은 약하고 따뜻하게(오른쪽 면은 살구빛 그늘).
   sun.position.copy(SUN_HOME).lerp(SUN_CATALOG, look);
+  SUN_DIR.value.copy(sun.position).normalize();
   fillLight.position.copy(FILL_HOME).lerp(FILL_CATALOG, look);
   fillLight.color.copy(FILL_HOME_COLOR).lerp(FILL_CATALOG_COLOR, look);
   const off = OFF_LOOK.value;
@@ -65,9 +66,12 @@ export function updateCatalogLook() {
     const wantTransparent = FROST_SEE.value > 0.001;
     if (ACRYLIC.transparent !== wantTransparent) { ACRYLIC.transparent = wantTransparent; ACRYLIC.needsUpdate = true; }
     for (const material of steelMaterials) {
-      // 불이 켜지면 금속은 어두운 크롬처럼: 매끈하고, 주변 반사는 낮게.
-      material.roughness = THREE.MathUtils.lerp(material.roughness, THREE.MathUtils.lerp(0.3, 0.36, off), look);
-      material.envMapIntensity = THREE.MathUtils.lerp(material.envMapIntensity, THREE.MathUtils.lerp(0.75, 1.0, off), look);
+      // 금속은 실물처럼 새틴: 거울처럼 번쩍이지 않게 조금 흐리되, 명암은 남깁니다.
+      material.roughness = THREE.MathUtils.lerp(material.roughness, THREE.MathUtils.lerp(0.42, 0.44, off), look);
+      material.envMapIntensity = THREE.MathUtils.lerp(material.envMapIntensity, THREE.MathUtils.lerp(1.0, 1.35, off), look);
+      // 금속 바탕을 조금 어둡게 해 그늘 쪽이 부드럽게 어두워지게(명암 대비)
+      const base = material.userData.baseColor ??= material.color.clone();
+      material.color.copy(base).multiplyScalar(THREE.MathUtils.lerp(1, 0.72, look));
     }
     innerLight.intensity = THREE.MathUtils.lerp(innerLight.intensity, innerLight.intensity + 0.6 * off, look);
   }
@@ -102,6 +106,7 @@ export function applyLampLevel(shownGlow) {
   if (ACRYLIC.transparent !== wantTransparent) { ACRYLIC.transparent = wantTransparent; ACRYLIC.needsUpdate = true; }
   for (const material of steelMaterials) {
     material.roughness = THREE.MathUtils.lerp(0.45, OFF_STEEL_ROUGHNESS, off);
+    if (material.userData.baseColor) material.color.copy(material.userData.baseColor);   // 목록에서 어둡게 한 금속 바탕을 원래대로
     material.envMapIntensity = THREE.MathUtils.lerp(1.6, OFF_STEEL_SHINE, off);
   }
   innerLight.intensity = (2.2 + 3 * diceLevel) * (1 - 0.6 * off);
