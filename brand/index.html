@@ -165,6 +165,13 @@ body.is-image { overflow: hidden; }
 .board-hint { position: absolute; left: 12px; bottom: 12px; z-index: 2; margin: 0; font-size: 11px; color: var(--sub); pointer-events: none; }
 .board-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 13px; color: var(--sub); pointer-events: none; }
 .board-empty code { color: var(--ink); }
+.board.is-drop .board-viewport { outline: 3px dashed var(--ink); outline-offset: -10px; }
+.share-btn.is-dirty::after { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #e0482e; }
+.share-btn:disabled { opacity: .5; cursor: progress; }
+.b-item .b-del { opacity: 0; }
+.b-item:hover .b-del, .b-item.is-selected .b-del { opacity: 1; }
+.board-toast { position: absolute; left: 50%; bottom: 64px; z-index: 3; transform: translateX(-50%); max-width: min(560px, 90%); padding: 10px 16px; border-radius: 10px; background: var(--ink); color: #fff; font-size: 13px; line-height: 1.5; }
+.board-toast[hidden] { display: none; }
 .board-empty[hidden] { display: none; }
 @media (max-width: 700px) { .board-hint, .board-note, .vs-title { display: none; } .stockists { grid-template-columns: 1fr; } }
 
@@ -197,18 +204,18 @@ footer a { color: var(--ink); }
       <button type="button" data-act="fit">화면에 맞추기</button>
       <button type="button" data-act="note">메모 추가</button>
       <button type="button" data-act="arrange">다시 정렬</button>
-      <button type="button" data-act="export">배치 내보내기</button>
-      <label>배치 불러오기<input type="file" accept="application/json,.json" data-act="import" hidden></label>
+      <label>이미지 추가<input type="file" accept="image/*" multiple data-act="add" hidden></label>
+      <button type="button" data-act="share" class="share-btn">공유용 저장</button>
     </div>
     <div class="board-zoom">
       <button type="button" data-act="zoom-out" aria-label="축소">−</button>
       <span data-zoom-label>50%</span>
       <button type="button" data-act="zoom-in" aria-label="확대">+</button>
     </div>
-    <p class="board-hint">빈 곳 끌기: 이동 · ⌘/Ctrl+스크롤: 확대 · 빈 곳 두 번 누르기: 메모 · 메모 두 번 누르기: 쓰기</p>
-    <div class="board-empty" hidden><p>아직 이미지가 없습니다.<br><code>brand/assets/</code>에 <code>mood-01.jpg</code>, <code>mood-02.png</code> …를 넣으면 여기에 펼쳐집니다.</p></div>
+    <p class="board-hint">⌘V 붙여넣기 · 파일 끌어다 놓기 · 빈 곳 끌기: 이동 · ⌘+스크롤: 확대 · 두 번 누르기: 메모 · Delete: 지우기</p>
+    <div class="board-empty" hidden><p>이미지를 복사해서 <b>⌘V</b>로 붙여넣거나, 파일을 여기로 끌어다 놓으세요.</p></div>
   </div>
-  <p class="board-note">배치는 이 브라우저에 저장됩니다. 모두에게 같은 배치로 보이게 하려면 '배치 내보내기'로 받은 <code>board.json</code>을 <code>brand/assets/</code>에 넣고 올려 주세요.</p>
+  <p class="board-note">붙여넣은 이미지는 이 브라우저에 먼저 저장돼요. '공유용 저장'(⌘S)을 누르면 <code>brand/assets/</code>에 저장되고, 커밋·푸시하면 모두에게 보여요.</p>
 </main>
 
 <div class="page" id="textView">
@@ -438,6 +445,6 @@ footer a { color: var(--ink); }
 
 </div>
 <script src="spectrum.js?v=2"></script>
-<script src="board.js?v=2"></script>
+<script src="board.js?v=3"></script>
 </body>
 </html>
