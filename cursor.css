@@ -1,9 +1,0 @@
-/* 마우스 커서: 브라우저(운영체제)가 직접 그리는 기본 커서 방식이라, 3D 화면이 바빠도 늦게 따라오지 않습니다.
-   그림은 assets/cursors/arrow-48.png(일반)와 arrow-96.png(레티나), 11 11은 클릭 지점(화살표 끝)입니다. */
-@media (any-pointer: fine) {
-  html, body, body *, *::before, *::after {
-    cursor: url('./assets/cursors/arrow-48.png') 11 11, auto !important;
-    cursor: -webkit-image-set(url('./assets/cursors/arrow-48.png') 1x, url('./assets/cursors/arrow-96.png') 2x) 11 11, auto !important;
-    cursor: image-set(url('./assets/cursors/arrow-48.png') 1x, url('./assets/cursors/arrow-96.png') 2x) 11 11, auto !important;
-  }
-}

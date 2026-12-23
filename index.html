@@ -2,7 +2,12 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="WÜRFEL 뷔르펠. 주사위 조명 Lampe와 링 메모패드 Niche를 3D로 굴려 보고 담아 보세요.">
+  <meta property="og:title" content="WÜRFEL">
+  <meta property="og:description" content="주사위 조명 Lampe와 링 메모패드 Niche">
+  <meta property="og:image" content="https://diceurim.github.io/designwuerfel.kr/assets/productimage01.jpeg">
+  <meta property="og:type" content="website">
   <title>WÜRFEL</title>
   <link rel="icon" type="image/png" href="assets/faviconimage_test.png">
   <style>
@@ -15,30 +20,28 @@
       transform: scale(0.9); transform-origin: 0 0;
     }
     #viewer[hidden] { display: none; }
-    html.landing-white, html.landing-white body { background: #fff; }
+    html.is-landing, html.is-landing body { background: #fff; }
     /* 휴대폰(좁은 세로 화면, 낮은 가로 화면)에서는 줄이지 않고 100%로 보여줍니다. */
     @media (max-width: 600px), (max-height: 500px) {
       #viewer { width: 100%; height: 100%; transform: none; }
     }
   </style>
-<link rel="stylesheet" href="cursor.css?v=native-1">
+<link rel="stylesheet" href="css/cursor.css?v=1">
 </head>
 <body>
   <iframe id="viewer" title="WÜRFEL" hidden></iframe>
   <script>
-    // Always start at the temporary home on a fresh load or refresh.
+    // 새로 열거나 새로고침하면 늘 랜딩에서 시작합니다.
     if (location.hash) history.replaceState(null, '', location.pathname + location.search);
-    // 랜딩 배경: 기본은 흰 배경. 주소 뒤에 ?bg=room을 붙이면 제품 상세 화면의 회색 빛 배경으로 봅니다.
-    const landingBg = new URLSearchParams(location.search).get('bg') === 'room' ? 'room' : 'white';
     const viewer = document.getElementById('viewer');
     // 화면 이동: 주소 끝이 #shop·#memo이면 그 화면을, 없으면 랜딩을 띄웁니다(상단 띠의 Shop·Memo 버튼이 주소 끝을 바꿉니다).
     function showPage() {
       const view = location.hash.slice(1);
       const open = view === 'memo' || view === 'shop';
-      const source = open ? `app.html?view=${view}` : `app.html?view=landing&bg=${landingBg}`;
+      const source = `app.html?view=${open ? view : 'landing'}`;
       if (viewer.getAttribute('src') !== source) viewer.src = source;
       viewer.hidden = false;
-      document.documentElement.classList.toggle('landing-white', !open && landingBg === 'white');
+      document.documentElement.classList.toggle('is-landing', !open);
       document.title = open ? `WÜRFEL · ${view === 'memo' ? 'Memo' : 'Shop'}` : 'WÜRFEL';
     }
     // 처음부터 키보드(방향키·스페이스바)로 주사위를 굴릴 수 있도록 작품 페이지에 키보드 초점을 넘깁니다.

@@ -1,0 +1,65 @@
+/* Memo 시작 화면: 사용 안내 문구와 여섯 면 버튼(W ü r · f e l) */
+.instruction {
+  position: fixed; z-index: 2; top: 15%; left: 50%;
+  width: min(640px, 68vw); transform: translateX(-50%);
+  text-align: center; color: #fff; pointer-events: none;
+}
+/* #121212 배경과 screen 합성 시 기본 버튼 색상은 #6d6d6d입니다. */
+.instruction[hidden] { display: none; }
+.instruction p { margin: 0; letter-spacing: normal; }
+.instruction .ko {
+  font-family: 'Wuerfel Latin', "AppleMyungjo", "Batang", "Noto Serif KR", serif;
+  font-size: 14pt; line-height: 16.8pt; font-weight: 400;
+  -webkit-text-stroke: 0.5px currentColor;
+}
+.instruction .de {
+  margin-top: 12px; font-family: 'Wuerfel Latin', "Apple SD Gothic Neo", sans-serif;
+  font-size: 12pt; line-height: 14.4pt; font-weight: 400;
+}
+/* 안내 문구 속 작은 주사위 면: 화면 구석의 면 버튼과 같은 모양이라 그것이 버튼임을 알려줍니다. 여섯 면이 차례로 바뀝니다. */
+.inline-face { display: inline-block; width: 1.35em; height: 1.35em; vertical-align: -.24em; border-radius: 50%; }
+.inline-face img { display: block; width: 100%; height: 100%; filter: grayscale(1) invert(1); }
+.face-buttons { position: fixed; z-index: 3; display: grid; gap: 3px; mix-blend-mode: screen; }
+.face-buttons.left { top: 5.8%; left: 3.4%; grid-template-columns: var(--button-size); }
+.face-buttons.right {
+  right: 4.2%; bottom: 7.1%;
+  grid-template-columns: repeat(2, var(--button-size));
+}
+.face-button {
+  width: var(--button-size); height: var(--button-size);
+  padding: 0; border: 0; border-radius: 50%; background: transparent;
+  cursor: pointer; opacity: 0.383966245; transition: opacity 160ms ease;
+}
+.face-button img { display: block; width: 100%; height: 100%; filter: grayscale(1) invert(1); }
+.face-button.is-selected { opacity: 1; }
+/* 터치 기기에서는 탭한 뒤 hover가 남지 않도록 실제 hover가 있는 기기에서만 적용합니다. */
+@media (hover: hover) { .face-button:hover { opacity: 1; } }
+/* 클릭 후 스페이스바 입력으로 focus-visible이 되어도 외곽선을 표시하지 않습니다. */
+.face-button:focus, .face-button:focus-visible { outline: none; }
+.face-button[data-face="4"] { grid-column: 2; }
+.face-button[data-face="5"] { grid-column: 1; grid-row: 2; }
+.face-button[data-face="6"] { grid-column: 2; grid-row: 2; }
+@media (max-width: 600px) {
+  :root { --button-size: min(13vw, 10vh); }
+  /* 휴대폰: W·ü·r은 위쪽, f·e·l은 아래쪽에 가로 한 줄로 놓아 안내 문구와 겹치지 않게 합니다. */
+  .face-buttons.left { top: 20px; left: 16px; grid-template-columns: repeat(3, var(--button-size)); }
+  .face-buttons.right { right: 16px; bottom: 24px; grid-template-columns: repeat(3, var(--button-size)); }
+  .face-button[data-face] { grid-column: auto; grid-row: auto; }
+  .instruction { top: calc(20px + var(--button-size) + 40px); width: 90vw; }
+}
+
+/* 상단 띠 아래 영역을 기준으로 다시 놓고, 글꼴을 정합니다. */
+.face-buttons.left { top: calc(var(--top-band) + (100vh - var(--top-band)) * .058); }
+.instruction { top: calc(var(--top-band) + (100vh - var(--top-band)) * .15); }
+.instruction .ko { font-family: "AppleMyungjo", "Batang", "Noto Serif KR", serif; }   /* 한국어: 애플명조 */
+.instruction .de { font-family: 'IM Fell English', serif; }
+@media (min-width: 601px) {
+ .instruction .ko, .instruction .de { font-size: calc(14pt - 1px); line-height: calc(16.8pt - 1.2px); }
+}
+@media (max-width: 600px) {
+ .instruction .ko { font-size: 10.5pt; line-height: 13pt; }
+ .instruction .de { font-size: 8.5pt; line-height: 11pt; margin-top: 6px; }
+ .face-buttons.left { top: calc(var(--top-band) + 16px); }
+ .instruction { top: calc(var(--top-band) + 16px + var(--button-size) + 47px); }
+}
+body.is-shop .face-buttons, body.is-shop .instruction { display: none; }

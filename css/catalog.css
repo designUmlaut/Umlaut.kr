@@ -1,0 +1,88 @@
+/* ───────── Shop 제품 목록 ─────────
+   띠 아래에 흰 화면을 깔고, 람페 칸의 사진 영역(.catalog-window)만 비워 둡니다. 그 자리로 뒤의 3D 주사위와 바닥이 보입니다.
+   칸 사이 경계는 1px 선, 칸 아래에는 왼쪽 끝에 제품 이름(독일어·한국어), 오른쪽 끝에 가격(원·유로)을 둡니다. */
+.catalog { display: none; }
+ body.is-shop .catalog {
+  display: flex; flex-direction: column; position: fixed; z-index: 3; top: var(--top-band); left: 0; right: 0; bottom: 0;
+  opacity: 0; visibility: hidden; transition: opacity .4s, visibility 0s linear .4s;
+  font-family: 'Wuerfel Latin', 'Gothic A1', "Apple SD Gothic Neo", sans-serif; color: #121212;
+ }
+ body.is-shop.shop-catalog .catalog { opacity: 1; visibility: visible; transition: opacity .4s, visibility 0s; }
+ .catalog-row { display: flex; flex: none; border-top: 1px solid #121212; }
+ .catalog-item { display: flex; flex-direction: column; flex: none; width: 25vw; border-right: 1px solid #121212; border-bottom: 1px solid #121212; color: inherit; text-decoration: none; }
+ .catalog-item:focus-visible { outline: 2px solid #121212; outline-offset: -4px; }
+ a.catalog-item { cursor: pointer; }
+ .catalog-window, .catalog-image { display: block; width: 100%; aspect-ratio: 4 / 5; max-height: calc(100vh - var(--top-band) - 120px); }
+ .catalog-image { background: #fff; }
+ .catalog-caption { flex: 1; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 18px 20px 22px; background: #fff; font-size: 14px; line-height: 1.45; font-weight: 300; }
+ .catalog-name, .catalog-price { display: flex; flex-direction: column; }
+ .catalog-price { text-align: right; }
+ .catalog-name [lang="de"] { font-weight: 400; }
+ .is-soon .catalog-caption { color: #6b6b6b; }   /* 흰 바탕 대비 5.3:1 */
+/* Coming Soon 칸: 제품 사진 없이, 무엇인지 알 수 없는 실루엣과 그림자를 블러로 흐리게 보여 줍니다. 글자 칸 높이는 이름이 두 줄인 칸과 맞춥니다.
+   --soon-blur를 키우면 더 뿌옇게 됩니다(칸 폭에 대한 비율). */
+ .is-soon { --soon-blur: 1.1vw; }
+ .is-soon .catalog-image { position: relative; overflow: hidden; background: var(--shop-floor, #f7f7f7); }
+ .is-soon .catalog-image::before, .is-soon .catalog-image::after { content: ''; position: absolute; left: 50%; top: 50%; }
+ .is-soon .catalog-image::before { width: 42%; aspect-ratio: 1; transform: translate(-32%, -38%); border-radius: 50%; background: #55555a; opacity: .22; filter: blur(calc(var(--soon-blur) * 1.7)); }
+ .is-soon .catalog-image::after { width: 42%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: linear-gradient(135deg, #dededf 10%, #c6c6c9 50%, #98989d 100%); filter: blur(var(--soon-blur)); }
+ .is-soon .catalog-name { min-height: 2.9em; }
+ .catalog-fill { flex: 1; background: #fff; }
+ .catalog-rest { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; background: #fff; }
+ /* 목록 아래쪽 인용문: 화면 오른쪽에서 20px 안쪽에서 문장이 끝나고, 크기는 유로 가격과 같습니다. */
+ .catalog-quote { margin: 0; padding: 0 20px; text-align: right; font-size: 14px; line-height: 1.45; font-weight: 300;  letter-spacing: normal; }
+ .catalog-quote:last-child { padding-bottom: 24px; }   /* 인용문은 위아래로 쌓고, 맨 아래 줄만 화면 아래에서 24px 띄웁니다. */
+ body.shop-catalog .shop-hint { display: none; }
+/* 휴대폰 큰 칸 상세 화면에서만 쓰는 윗면 숫자 표시와 제품 설명은 그 밖의 화면(데스크톱 포함)에서는 늘 감춥니다. */
+.catalog-faces, .catalog-detail-info { display: none; }
+/* 휴대폰: 칸 두 개가 화면 폭을 반씩 나누고, 인용문은 왼쪽 끝 맞춤('람페' 글자 시작과 같은 위치)입니다. */
+@media (max-width: 600px) {
+ .catalog-item { width: 50vw; }
+ .is-soon { --soon-blur: 2.2vw; }
+ .catalog-row { flex-wrap: wrap; }   /* 휴대폰은 두 칸씩, Coming Soon은 다음 줄 왼쪽에 놓입니다. */
+ body.catalog-detail .catalog-fill { display: none; }
+ /* 작은 휴대폰에서 목록이 화면보다 길면 위아래로 넘겨 봅니다. */
+ body.is-shop.shop-catalog .catalog { overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
+ body.is-shop.shop-catalog .catalog::-webkit-scrollbar { display: none; }
+ .catalog-rest { flex: 1 0 auto; padding-top: 28px; }
+ .catalog-window, .catalog-image { max-height: none; }
+ .catalog-caption { gap: 8px; padding: 12px 14px 16px; font-size: 12px; }
+ .catalog-quote { padding: 0 14px; text-align: left; font-size: 7pt; }   /* 휴대폰 목록 아래 인용문 크기(유로 가격보다 2pt 작게) */   /* 휴대폰 목록 아래 인용문 크기(유로 가격보다 2pt 작게) */
+ .catalog-quote + .catalog-quote { margin-top: 8px; }
+ .catalog-quote:last-child { padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+ /* 람페를 누른 뒤의 큰 칸 상세 화면: 람페 칸 하나가 화면 폭을 채우고(사진 영역은 정사각형), 아래에 이름·가격과 인용문이 놓입니다.
+    주사위를 아래로 굴리면 사진 영역이 화면 아래까지 늘어나며 이름·가격·인용문이 아래로 밀려 내려갑니다. */
+ /* 이름·가격 아래로 구매하기·카트에 추가 → 제품 설명(한국어·독일어) → 상세 사진 → 인용문이 이어지고, 화면 전체가 위아래로 스크롤됩니다. */
+ body.catalog-detail .catalog { overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
+ body.catalog-detail .catalog::-webkit-scrollbar { display: none; }
+ body.is-shop.catalog-detail.catalog-detail-down .catalog { overflow: hidden; }
+ body.catalog-detail .catalog-item.is-soon { display: none; }
+ body.catalog-detail #catalogLampe { width: 100vw; border-right: 0; border-bottom: 0; cursor: default; }
+ /* 휴대폰 브라우저가 링크를 누를 때 칸 전체(이름·가격 띠까지)에 회색으로 번쩍이는 표시를 끄고, 길게 눌러도 글자가 선택되지 않게 합니다.
+    주사위 손짓은 사진 영역(.catalog-window)에서만 받습니다. */
+ .catalog-item { -webkit-tap-highlight-color: transparent; }
+ body.catalog-detail #catalogLampe, body.catalog-detail .catalog-window { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+ body.catalog-detail #catalogLampe:focus, body.catalog-detail #catalogLampe:focus-visible { outline: none; }
+ body.catalog-detail .catalog-window { aspect-ratio: auto; height: 100vw; touch-action: none; transition: height .45s cubic-bezier(.3, .7, .3, 1); }
+ body.catalog-detail.catalog-detail-down .catalog-window { height: calc(100svh - var(--top-band)); }
+ body.catalog-detail .catalog-caption { flex: none; }
+ /* 사진 영역 아래쪽 가운데의 윗면 숫자 표시: 반투명 흰색, 지금 윗면 숫자만 흰색. 밝은 회색 배경에서도 보이도록 옅은 그림자를 둡니다. */
+ body.catalog-detail .catalog-window { position: relative; }
+ body.catalog-detail .catalog-faces {
+  display: flex; gap: 14px; position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); pointer-events: none;
+  font-size: 11px; line-height: 1; font-weight: 400; letter-spacing: normal; color: #ffffff73; text-shadow: 0 0 6px #0000002e; transition: bottom .45s cubic-bezier(.3, .7, .3, 1);
+ }
+ body.catalog-detail .catalog-faces .is-on { color: #fff; transition: color .3s; }
+ /* 불이 꺼졌을 때(밝은 회색 배경): 반투명 검정, 지금 윗면 숫자만 검정 */
+ body.catalog-detail .catalog-faces.is-dark { color: #12121259; text-shadow: none; }
+ body.catalog-detail .catalog-faces.is-dark .is-on { color: #121212; }
+ body.catalog-detail.catalog-detail-down .catalog-faces { bottom: calc(16px + env(safe-area-inset-bottom)); }
+ body.catalog-detail .catalog-detail-info { display: flex; flex-direction: column; flex: none; background: #fff; padding: 4px 14px 0; font-weight: 300; letter-spacing: normal; }
+ .catalog-detail-info .shop-panel-actions { order: 0; display: flex; justify-content: center; gap: 32px; margin: 0; }
+ .catalog-detail-info .shop-panel-buy { display: block; flex: none; width: 128px; height: 34px; padding: 0; border: 0; background: transparent; color: #121212; font: inherit; font-size: 8.5pt; text-decoration: underline; text-underline-offset: 4px; }
+ .catalog-detail-info .shop-panel-specs { display: block; order: 0; margin: 24px 0 0; padding: 0; list-style: none; font-size: 7.75pt; line-height: 17px; font-weight: 300; }
+ .catalog-detail-info .shop-panel-specs-de { margin-top: 12px; }
+ .catalog-detail-info .shop-panel-gallery { display: flex; flex-direction: column; order: 0; width: auto; height: auto; overflow: visible; gap: 12px; margin-top: 28px; padding: 0 0 32px; }
+ .catalog-detail-info .shop-panel-gallery img { width: 100%; aspect-ratio: 4 / 5; object-fit: contain; background: #fff; }
+ body.catalog-detail .catalog-rest { flex: none; padding-top: 28px; border-top: 1px solid #121212; }
+}

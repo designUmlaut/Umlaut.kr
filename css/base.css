@@ -1,0 +1,17 @@
+/* 모든 화면이 함께 쓰는 바탕: 글꼴, 바탕색, 캔버스 */
+/* 영문·독일어·숫자 글꼴: Neue Haas Grotesk Display Pro. 한글은 각 글꼴 목록의 다음 글꼴로 표시됩니다.
+   지금은 이 글꼴이 설치된 컴퓨터에서만 보입니다. 웹폰트 라이선스를 받으면 이 src만 바꾸면 됩니다. */
+@font-face { font-family: 'Wuerfel Latin'; font-weight: 300; src: local('NeueHaasDisplay-Light'), local('Neue Haas Grotesk Display Pro 45 Light'); unicode-range: U+0021-007E, U+00A1-00FF, U+0100-024F, U+20AC; }
+@font-face { font-family: 'Wuerfel Latin'; font-weight: 400; src: local('NeueHaasDisplay-Roman'), local('Neue Haas Grotesk Display Pro 55 Roman'); unicode-range: U+0021-007E, U+00A1-00FF, U+0100-024F, U+20AC; }
+@font-face { font-family: 'Wuerfel Latin'; font-weight: 500; src: local('NeueHaasDisplay-Mediu'), local('Neue Haas Grotesk Display Pro 65 Medium'); unicode-range: U+0021-007E, U+00A1-00FF, U+0100-024F, U+20AC; }
+@font-face { font-family: 'Wuerfel Latin'; font-weight: 700; src: local('NeueHaasDisplay-Bold'), local('Neue Haas Grotesk Display Pro 75 Bold'); unicode-range: U+0021-007E, U+00A1-00FF, U+0100-024F, U+20AC; }
+@font-face { font-family: 'Wuerfel Latin'; font-weight: 900; src: local('NeueHaasDisplay-Black'), local('Neue Haas Grotesk Display Pro 95 Black'); unicode-range: U+0021-007E, U+00A1-00FF, U+0100-024F, U+20AC; }
+
+* { box-sizing: border-box; }
+body { margin: 0; overflow: hidden; background: #121212; font-family: 'Wuerfel Latin', system-ui, sans-serif; }
+canvas { display: block; touch-action: none; }
+:root { --button-size: min(8.1vw, 13vh); }
+/* 두 번 탭 확대와 탭 지연을 막고, 저장 안내도 누를 수 있게 합니다. */
+button, .save-hint { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.save-hint { cursor: pointer; }
+body.is-shop { background: #fff; }   /* 랜딩·Shop. 없으면 어두운 Memo 화면 */

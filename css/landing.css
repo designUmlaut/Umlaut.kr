@@ -1,0 +1,29 @@
+/* 랜딩: 흰 화면에 제품 하나(Lampe 또는 Niche)와 'Add' 버튼, 제품 이름만 보입니다. */
+body.is-landing > :not(main):not(canvas):not(script):not(.top-band):not(.cart-popover):not(.landing-tag):not(.duo) { display: none !important; }
+/* 랜딩의 'Add · 가격' 알약: 멈춘 주사위 옆을 따라다니고, 움직이는 동안에는 흐려져 사라집니다. */
+.landing-tag { display: none; }
+body.is-landing .landing-tag {
+ display: inline-flex; align-items: center; gap: 12px; position: fixed; z-index: 6; top: 0; left: 0;
+ opacity: 0; pointer-events: none; transition: opacity .25s, background .2s;
+}
+body.is-landing .landing-tag.is-shown { opacity: 1; pointer-events: auto; }
+.landing-tag-price { color: #666666; }
+
+/* ───────── 랜딩에서 Lampe와 Niche를 굴려서 오가기(js/landing/duo.js) ───────── */
+.duo { display: none; }
+body.is-duo .duo-stage { display: block; position: fixed; z-index: 3; top: calc(var(--top-band) - 2px); left: 0; right: 0; bottom: 0; overflow: hidden; pointer-events: none; touch-action: none; -webkit-user-select: none; user-select: none; }
+body.is-duo .duo-stage::before { content: ""; position: absolute; inset: 0; background: #fff; opacity: 0; transition: opacity .45s; }   /* 주사위가 나간 뒤 남은 따뜻한 빛을 덮습니다. */
+body.is-duo.duo-niche-on .duo-stage::before { opacity: 1; }
+body.is-duo.duo-niche-on .duo-stage { pointer-events: auto; cursor: grab; }
+body.is-duo.duo-niche-on .duo-stage:active { cursor: grabbing; }
+.duo-niche { position: absolute; left: 50%; top: 50%; visibility: hidden; pointer-events: none; will-change: transform; }
+.duo-niche canvas { display: block; width: 100%; height: 100%; }
+body.is-duo #nicheTag { transition: opacity .25s, background .2s, transform .45s cubic-bezier(.22, .8, .2, 1); }
+body.is-duo .duo-names { display: flex; position: fixed; z-index: 6; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom)); transform: translateX(-50%); gap: 4px; }
+.duo-names button { height: 44px; padding: 0 14px; border: 0; background: none; color: #767676; font: 400 15px/44px 'Wuerfel Latin', -apple-system, 'Helvetica Neue', Arial, sans-serif; letter-spacing: .02em; cursor: pointer; transition: color .4s; }
+.duo-names button { position: relative; }
+.duo-names button[aria-pressed="true"] { color: #121212; }
+/* 고른 제품 이름 아래 작은 점: 흐린 글자 대신 표시로 구분합니다. */
+.duo-names button[aria-pressed="true"]::after { content: ''; position: absolute; left: 50%; bottom: 6px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: currentColor; }
+@media (hover: hover) { .duo-names button:hover { color: #121212; } }
+.duo-names button:focus-visible { outline: 2px solid #8a8a8a; outline-offset: -4px; border-radius: 22px; }

@@ -1,0 +1,103 @@
+/* 모든 화면 맨 위의 띠: 알약 버튼과 가운데 로고(누르면 랜딩으로). Memo에서 기록 화면이 열리면 사라집니다. */
+.top-band { display: none; }
+:root { --top-band: 72px; }   /* 흰 띠의 높이 */
+body:not(.is-writing) .top-band {
+  display: flex; position: fixed; z-index: 5; top: 0; left: 0; right: 0; box-sizing: border-box; height: var(--top-band);
+  align-items: center; justify-content: center; background: #121212;
+ }
+body.is-shop .top-band { background: #fff; }
+.top-band-home { display: block; padding: 0; border: 0; background: none; cursor: pointer; }
+.top-band-home:focus-visible { outline: 2px solid #8a8a8a; outline-offset: 4px; }
+.top-band-home img { display: none; width: auto; }
+body.is-shop .logo-brand { display: block; height: 24px; filter: invert(.0706); }   /* 로고 그림은 #000이라 7.06%만 뒤집어 #121212로 맞춥니다. */
+/* 목록 화면의 로고는 그림 원래 색(#000) 그대로입니다. */
+body.is-shop.shop-catalog .logo-brand { filter: none; }
+/* 로고에 마우스를 올리면: 'umlaut'가 가운데로 모이며 사라지고, 그 자리에 ä → ö → ü 순서로 글자가 바뀐 뒤 ü에서 멈춥니다.
+   빠르기는 --logo-step(한 글자가 머무는 시간)으로 정합니다. */
+.top-band-home { position: relative; --logo-step: .2s; }
+.top-band-home .logo-mark { position: absolute; left: 50%; top: 50%; height: 30px; opacity: 0; transform: translate(-50%, -50%) scale(.55); pointer-events: none; }
+body.is-shop .logo-mark { display: block; filter: invert(.0706); }
+body.is-shop.shop-catalog .logo-mark { filter: none; }
+.logo-brand { transition: opacity .3s ease, transform .45s cubic-bezier(.3, .7, .2, 1); }
+/* ü: 마지막 글자. 나타날 때는 ä·ö가 지나간 뒤에, 사라질 때는 곧바로 */
+.top-band-home .logo-mark-u { transition: opacity .25s ease, transform .4s cubic-bezier(.3, 1.35, .45, 1); }
+@keyframes logo-pass {   /* ä·ö: 잠깐 나타났다 사라집니다 */
+ 0% { opacity: 0; transform: translate(-50%, -50%) scale(.7); }
+ 25%, 75% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+ 100% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+}
+@media (hover: hover) {
+ .top-band-home:hover .logo-brand { opacity: 0; transform: scaleX(.2); }
+ .top-band-home:hover .logo-mark-a { animation: logo-pass calc(var(--logo-step) * 1.5) linear .08s both; }
+ .top-band-home:hover .logo-mark-o { animation: logo-pass calc(var(--logo-step) * 1.5) linear calc(.08s + var(--logo-step)) both; }
+ .top-band-home:hover .logo-mark-u { opacity: 1; transform: translate(-50%, -50%) scale(1); transition-delay: calc(.08s + var(--logo-step) * 2); }
+}
+.top-band-home:focus-visible .logo-brand { opacity: 0; transform: scaleX(.2); }
+.top-band-home:focus-visible .logo-mark-u { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+/* 기기에서 '동작 줄이기'를 켰으면 ä·ö 없이, 크기 변화 없이 ü로 바뀌기만 합니다. */
+@media (prefers-reduced-motion: reduce) {
+ .logo-brand, .top-band-home .logo-mark-u { transition: opacity .2s; }
+ .top-band-home:hover .logo-mark-a, .top-band-home:hover .logo-mark-o { animation: none; }
+ .top-band-home:hover .logo-brand, .top-band-home:focus-visible .logo-brand { transform: none; }
+ .top-band-home .logo-mark, .top-band-home:hover .logo-mark-u, .top-band-home:focus-visible .logo-mark-u { transform: translate(-50%, -50%); transition-delay: 0s; }
+}
+@media (max-width: 600px) {
+:root { --top-band: 56px; }
+body.is-shop .logo-brand { height: 18px; }
+.top-band-home .logo-mark { height: 22px; }
+}
+
+/* ───────── 상단 띠·알약 버튼(랜딩·Shop 공통 톤) ─────────
+   띠는 화면 배경과 같은 색에 구분선 없이, 왼쪽(Menu·Shop·Memo)과 오른쪽(Search·Account·담은 개수) 알약 버튼이 놓입니다. */
+:root { --pill-bg: #ececec; --pill-bg-hover: #e1e1e1; --pill-ink: #121212; --pill-active-bg: #707070; --pill-h: 38px; --band-side: 28px; }
+.band-nav { display: none; }
+body.is-shop .band-nav { display: flex; position: absolute; top: 50%; transform: translateY(-50%); gap: 8px; }
+.band-left { left: var(--band-side); }
+.band-pill, body.is-shop .cart-button, .landing-tag {
+ box-sizing: border-box; height: var(--pill-h); padding: 0 17px; border: 0; border-radius: 999px;
+ background: var(--pill-bg); color: var(--pill-ink); cursor: pointer; white-space: nowrap;
+ font: 400 15px/var(--pill-h) 'Wuerfel Latin', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif; letter-spacing: .02em;
+ transition: background .2s, color .2s, transform .15s;
+}
+@media (hover: hover) { .band-pill:hover, body.is-shop .cart-button:hover, .landing-tag:hover { background: var(--pill-bg-hover); } }
+.band-pill:active, .landing-tag:active { transform: scale(.96); }
+.cart-button:active { transform: translateY(-50%) scale(.96); }
+.band-pill.is-active, .band-pill.is-active:hover { background: var(--pill-active-bg); color: #fff; }
+.band-pill:focus-visible, .cart-button:focus-visible, .landing-tag:focus-visible { outline: 2px solid #8a8a8a; outline-offset: 2px; }
+/* 장바구니 알약: 카트 아이콘. 담긴 제품이 있으면 아이콘 위에 빨간 알림 숫자가 뜹니다(모양은 맨 아래 규칙). */
+body.is-shop .cart-button { right: var(--band-side); width: auto; min-width: var(--pill-h); padding: 0 14px; color: var(--pill-ink); }
+@media (max-width: 600px) {
+ :root { --pill-h: 30px; --band-side: 12px; }
+ body.is-shop .band-nav { gap: 6px; }
+ .band-pill, body.is-shop .cart-button, .landing-tag { padding: 0 12px; font-size: 13px; }
+ body.is-shop .cart-button { padding: 0 11px; }
+}
+/* Memo 화면(어두운 바닥)의 상단 띠: Shop과 같은 알약 버튼·로고 배치, 명도만 뒤집어 잘 보이게 합니다. */
+body:not(.is-shop):not(.is-writing) .band-nav { display: flex; position: absolute; top: 50%; transform: translateY(-50%); gap: 8px; }
+body:not(.is-shop):not(.is-writing) .cart-button { display: flex; right: var(--band-side); width: auto; min-width: var(--pill-h); padding: 0 14px; }
+body:not(.is-shop):not(.is-writing) .band-pill, body:not(.is-shop):not(.is-writing) .cart-button {
+ box-sizing: border-box; height: var(--pill-h); border: 0; border-radius: 999px; background: #2a2a2a; color: #ededed; cursor: pointer; white-space: nowrap;
+ font: 400 15px/var(--pill-h) 'Wuerfel Latin', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif; letter-spacing: .02em; transition: background .2s, color .2s, transform .15s;
+}
+body:not(.is-shop):not(.is-writing) .band-pill { padding: 0 17px; }
+body:not(.is-shop):not(.is-writing) .band-pill.is-active { background: #e6e6e6; color: #121212; }
+@media (hover: hover) { body:not(.is-shop):not(.is-writing) .band-pill:not(.is-active):hover, body:not(.is-shop):not(.is-writing) .cart-button:hover { background: #363636; } }
+body:not(.is-shop):not(.is-writing) .logo-brand { display: block; height: 24px; filter: invert(1); }
+body:not(.is-shop):not(.is-writing) .logo-mark { display: block; filter: invert(1); }
+@media (max-width: 600px) {
+ body:not(.is-shop):not(.is-writing) .band-nav { gap: 6px; }
+ body:not(.is-shop):not(.is-writing) .band-pill, body:not(.is-shop):not(.is-writing) .cart-button { padding: 0 12px; font-size: 13px; }
+ body:not(.is-shop):not(.is-writing) .logo-brand { height: 18px; }
+}
+/* 장바구니 아이콘 위의 빨간 알림 숫자(랜딩·Shop·Memo 공통). 담긴 제품이 없으면 숨습니다. */
+:root { --badge: 18px; --badge-color: #d63229; }
+body .top-band .cart-button { display: flex; align-items: center; justify-content: center; width: calc(var(--pill-h) + 10px); padding: 0; overflow: visible; }
+body.is-writing .top-band .cart-button { display: none; }
+.cart-button svg { width: 22px; height: 22px; flex: none; position: relative; top: 2px; left: -2px; }
+.cart-button .cart-count {
+ position: absolute; top: 1px; left: calc(50% + 2px); right: auto; box-sizing: border-box; min-width: var(--badge);   /* 카트 아이콘의 오른쪽 위에 겹칩니다 */ height: var(--badge); padding: 0 5px; border-radius: 999px;
+ background: var(--badge-color); color: #fff; font: 500 11px/var(--badge) 'Wuerfel Latin', -apple-system, sans-serif; letter-spacing: 0; text-align: center;
+}
+.cart-button .cart-count[hidden] { display: none; }
+.cart-button.cart-bump .cart-count { animation: cart-bump .35s ease-out; }
+@media (max-width: 600px) { :root { --badge: 16px; } .cart-button svg { width: 18px; height: 18px; } .cart-button .cart-count { top: -2px; left: calc(50% + 1px); font-size: 10px; padding: 0 4px; } }

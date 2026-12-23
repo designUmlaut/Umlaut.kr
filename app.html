@@ -3,176 +3,75 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WÜRFEL</title>
+  <link rel="icon" type="image/png" href="assets/faviconimage_test.png">
   <!-- 아이패드 등 AppleMyungjo가 없는 기기에서도 지시문이 명조체로 보이도록 대체 글꼴을 불러옵니다. 맥에서는 AppleMyungjo가 먼저 쓰입니다. -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400&family=Gothic+A1:wght@300;400&family=IM+Fell+English&display=swap">
-  <title>Dice Memo</title>
-  <link rel="icon" type="image/png" href="assets/faviconimage_test.png">
-  <style>
-    * { box-sizing: border-box; }
-    body { margin: 0; overflow: hidden; background: #121212; font-family: 'Wuerfel Latin', system-ui, sans-serif; }
-    canvas { display: block; touch-action: none; }
-    :root { --button-size: min(8.1vw, 13vh); }
-    .instruction {
-      position: fixed; z-index: 2; top: 15%; left: 50%;
-      width: min(640px, 68vw); transform: translateX(-50%);
-      text-align: center; color: #fff; pointer-events: none;
-    }
-    /* #121212 배경과 screen 합성 시 기본 버튼 색상은 #6d6d6d입니다. */
-    .instruction[hidden] { display: none; }
-    .instruction p, .shop-hint p { margin: 0; letter-spacing: normal; }
-    .instruction .ko, .shop-hint .ko {
-      font-family: 'Wuerfel Latin', "AppleMyungjo", "Batang", "Noto Serif KR", serif;
-      font-size: 14pt; line-height: 16.8pt; font-weight: 400;
-      -webkit-text-stroke: 0.5px currentColor;
-    }
-    .instruction .de, .shop-hint .de {
-      margin-top: 12px; font-family: 'Wuerfel Latin', "Apple SD Gothic Neo", sans-serif;
-      font-size: 12pt; line-height: 14.4pt; font-weight: 400;
-    }
-    /* 안내 문구 속 작은 주사위 면: 화면 구석의 면 버튼과 같은 모양이라 그것이 버튼임을 알려줍니다. 여섯 면이 차례로 바뀝니다. */
-    .inline-face { display: inline-block; width: 1.35em; height: 1.35em; vertical-align: -.24em; border-radius: 50%; }
-    .inline-face img { display: block; width: 100%; height: 100%; filter: grayscale(1) invert(1); }
-    .face-buttons { position: fixed; z-index: 3; display: grid; gap: 3px; mix-blend-mode: screen; }
-    .face-buttons.left { top: 5.8%; left: 3.4%; grid-template-columns: var(--button-size); }
-    .face-buttons.right {
-      right: 4.2%; bottom: 7.1%;
-      grid-template-columns: repeat(2, var(--button-size));
-    }
-    .face-button {
-      width: var(--button-size); height: var(--button-size);
-      padding: 0; border: 0; border-radius: 50%; background: transparent;
-      cursor: pointer; opacity: 0.383966245; transition: opacity 160ms ease;
-    }
-    .face-button img { display: block; width: 100%; height: 100%; filter: grayscale(1) invert(1); }
-    .face-button.is-selected { opacity: 1; }
-    /* 터치 기기에서는 탭한 뒤 hover가 남지 않도록 실제 hover가 있는 기기에서만 적용합니다. */
-    @media (hover: hover) { .face-button:hover { opacity: 1; } }
-    /* 두 번 탭 확대와 탭 지연을 막고, 저장 안내도 누를 수 있게 합니다. */
-    button, .save-hint { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-    .save-hint { cursor: pointer; }
-    /* 클릭 후 스페이스바 입력으로 focus-visible이 되어도 외곽선을 표시하지 않습니다. */
-    .face-button:focus, .face-button:focus-visible { outline: none; }
-    .face-button[data-face="4"] { grid-column: 2; }
-    .face-button[data-face="5"] { grid-column: 1; grid-row: 2; }
-    .face-button[data-face="6"] { grid-column: 2; grid-row: 2; }
-    @media (max-width: 600px) {
-      :root { --button-size: min(13vw, 10vh); }
-      /* 휴대폰: W·ü·r은 위쪽, f·e·l은 아래쪽에 가로 한 줄로 놓아 안내 문구와 겹치지 않게 합니다. */
-      .face-buttons.left { top: 20px; left: 16px; grid-template-columns: repeat(3, var(--button-size)); }
-      .face-buttons.right { right: 16px; bottom: 24px; grid-template-columns: repeat(3, var(--button-size)); }
-      .face-button[data-face] { grid-column: auto; grid-row: auto; }
-      .instruction { top: calc(20px + var(--button-size) + 40px); width: 90vw; }
-      .instruction .ko, .shop-hint .ko { font-size: 12pt; line-height: 14.4pt; }
-      .instruction .de, .shop-hint .de { font-size: 10pt; line-height: 12pt; }
-    }
-    .memo {
-      position: fixed;
-      z-index: 2;
-      margin: 0;
-      padding: 16px;
-      border: 0;
-      border-radius: 2px;
-      background: #fff;
-      color: #222;
-      font: 14px/1.6 'Wuerfel Latin', system-ui, sans-serif;
-      resize: none;
-      box-shadow: 0 10px 30px #0005;
-    }
-    .memo::placeholder { color: #929292; }
-    .memo:focus { outline: 2px solid #c9c9c9; outline-offset: 3px; }
-    .memo[hidden] { display: none; }
-    .add-note {
-      position: fixed; z-index: 3; bottom: 30px; left: 50%; transform: translateX(-50%);
-      border: 1px solid #ffffff35; border-radius: 999px; padding: 9px 15px;
-      background: #121212; color: #a9afbd; font: 11px 'Wuerfel Latin', system-ui, sans-serif;
-      letter-spacing: .08em; cursor: pointer;
-    }
-    .add-note:hover { color: #fff; border-color: #ffffff75; }
-    .add-note:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
-    #noteBoard { position: fixed; inset: 0; pointer-events: none; z-index: 2; }
-    .note-card { position: absolute; background: white; border-radius: 2px; box-shadow: 0 10px 30px #0005; pointer-events: auto; }
-    .note-card textarea { width: 100%; height: 100%; border: 0; padding: 32px 16px 16px; resize: none; background: transparent; color: #222; font: 14px/1.6 'Wuerfel Latin', system-ui, sans-serif; border-radius: inherit; }
-    .note-card textarea:focus { outline: 2px solid #c9c9c9; outline-offset: 3px; }
-    .note-card textarea::placeholder { color: #929292; }
-    .note-handle { position: absolute; top: 0; left: 0; right: 28px; height: 26px; line-height: 20px; text-align: center; color: #b4b4b4; cursor: grab; touch-action: none; user-select: none; }
-    .note-handle:focus-visible { outline: 2px solid #999; outline-offset: -2px; }
-    .dragging .note-handle { cursor: grabbing; }
-    .dragging { box-shadow: 0 14px 40px #0008; }
-    .note-close { position: absolute; top: 3px; right: 5px; padding: 0 4px; background: transparent; border: 0; color: #888; font-size: 18px; cursor: pointer; }
-    .note-close:hover { color: #222; }
-  </style>
-  <link rel="stylesheet" href="writing.css?v=overlay-11-haas">
-  <script src="paper-curl.js?v=1"></script>
-  <script src="seed-notes.js?v=3"></script>
-  <script src="writing.js?v=dice-9"></script>
-  <script src="p5.min.js"></script>
-  <script src="sketch.js?v=land-shadow-2"></script>
-  <script src="notes.js?v=notes-drag-4"></script>
-  <link rel="stylesheet" href="remember.css?v=5-haas">
-  <script src="remember.js?v=2"></script>
-  <link rel="stylesheet" href="memo-theme.css?v=6-haas">
-  <link rel="stylesheet" href="find.css?v=4">
-  <script src="find.js?v=5"></script>
-<script src="addons/matter.min.js"></script>
-<script src="lolling.js?v=5"></script>
-<link rel="stylesheet" href="lolling.css?v=5">
-<link rel="stylesheet" href="experiment.css?v=14">
-<script src="experiment.js?v=5"></script>
-<link rel="stylesheet" href="ui-style.css?v=duo-2">
-<!-- 3D 주사위: Blender에서 만든 GLB 모델과 굴림 애니메이션을 three.js로 그립니다. -->
-<script type="importmap">{ "imports": { "three": "./lib/three/three.module.min.js", "three/addons/": "./lib/three/addons/" } }</script>
-<script type="module" src="dice3d.js?v=131-order"></script>
-<link rel="stylesheet" href="cursor.css?v=native-1">
-<script defer src="cart.js?v=8"></script>
-<script type="module" src="niche3d.js?v=39"></script>
-<script type="module" src="landing-duo.js?v=6"></script>
-<script type="module" src="niche-detail.js?v=1"></script>
-<style>
-  body.is-landing { background: #121212; }
-  body.is-landing.is-landing-white { background: #fff; }
-  body.is-landing > :not(main):not(canvas):not(script):not(.top-band):not(.cart-popover):not(.landing-tag):not(.duo) { display: none !important; }
-</style>
+  <!-- 파일을 고친 뒤에는 그 줄의 ?v= 숫자를 올려야 방문자의 브라우저가 새 파일을 받습니다(README.md 참고). 스타일은 아래 순서대로 덮어씁니다. -->
+  <link rel="stylesheet" href="css/base.css?v=1">
+  <link rel="stylesheet" href="css/memo/home.css?v=1">
+  <link rel="stylesheet" href="css/memo/writing.css?v=1">
+  <link rel="stylesheet" href="css/memo/remember.css?v=1">
+  <link rel="stylesheet" href="css/memo/theme.css?v=1">
+  <link rel="stylesheet" href="css/memo/find.css?v=1">
+  <link rel="stylesheet" href="css/memo/lolling.css?v=1">
+  <link rel="stylesheet" href="css/memo/experiment.css?v=1">
+  <link rel="stylesheet" href="css/memo/surface.css?v=1">
+  <link rel="stylesheet" href="css/shop-panel.css?v=1">
+  <link rel="stylesheet" href="css/catalog.css?v=2">
+  <link rel="stylesheet" href="css/cart.css?v=4">
+  <link rel="stylesheet" href="css/top-band.css?v=4">
+  <link rel="stylesheet" href="css/niche.css?v=1">
+  <link rel="stylesheet" href="css/landing.css?v=2">
+  <link rel="stylesheet" href="css/cursor.css?v=1">
+  <!-- 라이브러리 → p5 바닥 → Memo 여섯 기능: 순서가 중요합니다(앞 파일의 값을 뒤 파일이 씁니다). -->
+  <script src="lib/p5.min.js"></script>
+  <script src="lib/matter.min.js"></script>
+  <script src="js/scene/shared.js?v=1"></script>
+  <script src="js/scene/floor-shader.js?v=1"></script>
+  <script src="js/scene/dice-pose.js?v=1"></script>
+  <script src="js/scene/dice-sound.js?v=1"></script>
+  <script src="js/scene/sketch.js?v=1"></script>
+  <script src="js/memo/seed-notes.js?v=1"></script>
+  <script src="js/memo/writing.js?v=1"></script>
+  <script src="js/memo/remember.js?v=1"></script>
+  <script src="js/memo/find.js?v=1"></script>
+  <script src="js/memo/lolling.js?v=1"></script>
+  <script src="js/memo/experiment.js?v=1"></script>
+  <!-- 3D 주사위·Niche·장바구니(ES 모듈). js/main.js가 나머지 모듈을 불러옵니다. -->
+  <script type="importmap">{ "imports": { "three": "./lib/three/three.module.min.js", "three/addons/": "./lib/three/addons/" } }</script>
+  <script type="module" src="js/main.js?v=2"></script>
 </head>
 <body>
   <script>
-    // Set the route before any visible content is parsed, not after window.load.
+    // 화면이 그려지기 전에 어느 화면인지 body에 표시합니다. (랜딩·Shop: is-shop, 없으면 Memo)
     const initialView = new URLSearchParams(location.search).get('view');
     if (initialView === 'landing') document.body.classList.add('is-shop', 'is-landing');
-    if (initialView === 'landing' && new URLSearchParams(location.search).get('bg') === 'white') document.body.classList.add('is-landing-white');
-    if (initialView === 'shop') {
-      document.body.classList.add('is-shop', 'shop-catalog', 'top-band-light');
-    }
+    if (initialView === 'shop') document.body.classList.add('is-shop', 'shop-catalog');
   </script>
   <!-- 화면 이름표: 열린 화면에 따라 왼쪽 위 구석에 표시됩니다(시작 화면에서는 숨김). -->
   <div id="viewLabel" aria-hidden="true"></div>
   <main></main>
-  <div id="noteBoard"></div>
-  <textarea id="wMemo" class="memo" hidden aria-label="W 메모지"></textarea>
   <section class="instruction" aria-label="사용 안내">
     <p class="ko" lang="ko"><span class="inline-face" aria-hidden="true"><img src="assets/face-1.png" alt=""></span> 버튼을 눌러 영감을 기록할 수는 있지만,<br>가능한 <u>스페이스바</u>를 눌러 주사위를 굴려보세요</p>
     <p class="de" lang="de">Du kannst deine Inspirationen auch per Klick auf den <span class="inline-face" aria-hidden="true"><img src="assets/face-1.png" alt=""></span> Button festhalten.<br>Versuch aber, möglichst <u>die Leertaste</u> zu drücken, um zu würfeln!</p>
   </section>
-  <!-- 화면 전환: 시작 화면 ↔ Shop(흰 배경의 실물 주사위) -->
-  <button id="shopButton" class="glass-button mode-shop" type="button">Shop</button>
-  <button id="memoButton" class="glass-button mode-memo" type="button">Memo</button>
-  <button id="studioButton" class="glass-button mode-studio" type="button">memo</button>
   <section class="shop-hint" aria-label="Shop 사용 안내">
-    <!-- hint-wide는 데스크톱 문구, hint-phone은 휴대폰 문구입니다(휴대폰은 위로 굴리면 구매 패널이 올라옵니다). -->
-    <p class="ko" lang="ko"><span class="hint-wide">주사위를 잡고 밀어서 굴려보세요.<br>위로 힘껏 들어 올렸다 놓으면 던져져요.</span><span class="hint-phone">주사위를 잡고 위로 굴려보세요.</span></p>
-    <p class="de" lang="de"><span class="hint-wide">Greif den Würfel und schieb ihn an, um ihn zu rollen.<br>Zieh ihn kräftig nach oben und lass ihn los, um ihn zu werfen.</span><span class="hint-phone">Greif den Würfel und roll ihn nach oben.</span></p>
+    <p class="ko" lang="ko">주사위를 잡고 밀어서 굴려보세요.<br>위로 힘껏 들어 올렸다 놓으면 던져져요.</p>
+    <p class="de" lang="de">Greif den Würfel und schieb ihn an, um ihn zu rollen.<br>Zieh ihn kräftig nach oben und lass ihn los, um ihn zu werfen.</p>
   </section>
   <section class="shop-hint shop-start-hint" aria-label="Shop 시작 안내">
     <p class="ko" lang="ko">주사위를 위아래로 굴려보세요.</p>
     <p class="de" lang="de">Roll den Würfel nach oben und unten.</p>
   </section>
-  <!-- Shop 제품 목록(데스크톱): Shop에 들어오면 먼저 보입니다. 람페 칸의 사진 영역은 뚫려 있어 뒤의 3D 주사위가 보이고, 누르면 제품 상세 화면으로 넘어갑니다. -->
+  <!-- Shop 제품 목록: Shop에 들어오면 먼저 보입니다. 람페 칸의 사진 영역은 뚫려 있어 뒤의 3D 주사위가 보이고, 누르면 제품 상세 화면으로 넘어갑니다. -->
   <section id="shopCatalog" class="catalog" aria-label="Shop 제품 목록">
     <div class="catalog-row">
       <a id="catalogLampe" class="catalog-item" href="#lampe" aria-label="Lampe 람페, ₩320,000 210 €, 상세 보기">
         <span class="catalog-window" aria-hidden="true">
-          <!-- [테스트] 휴대폰 큰 칸 상세 화면: 지금 윗면 숫자를 알려 주는 표시(그 숫자만 흰색으로 켜짐) -->
+          <!-- 휴대폰 큰 칸 상세 화면: 지금 윗면 숫자를 알려 주는 표시(그 숫자만 흰색으로 켜짐) -->
           <span class="catalog-faces"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></span>
         </span>
         <span class="catalog-caption">
@@ -180,7 +79,7 @@
           <span class="catalog-price"><span>₩320,000</span><span lang="de">210 €</span></span>
         </span>
       </a>
-      <!-- Niche 니체: 링 제본 메모패드. 3D 렌더(niche3d.js)가 칸 위에 그려지고, 마우스를 올리면 속지가 펼쳐지고, 누르면 상세 화면이 열립니다(niche-detail.js). -->
+      <!-- Niche 니체: 링 제본 메모패드. 3D 렌더(js/niche/niche3d.js)가 칸 위에 그려지고, 마우스를 올리면 속지가 펼쳐지고, 누르면 상세 화면이 열립니다(js/shop/niche-detail.js). -->
       <a id="catalogNiche" class="catalog-item is-niche" href="#niche" aria-label="Niche 니체, ₩24,000 16 €, 상세 보기">
         <span class="catalog-image niche-view" aria-hidden="true">
           <!-- 휴대폰 상세 화면: 속지를 펼친 단계(1 접힘 ~ 6 끝까지 펼침) -->
@@ -200,37 +99,31 @@
       </div>
       <div class="catalog-fill"></div>
     </div>
-    <!-- [테스트] 휴대폰 큰 칸 상세 화면에서만 보이는 제품 설명: 구매 패널의 버튼·설명·사진을 그대로 옮겨 담습니다(dice3d.js에서 복제). -->
+    <!-- 휴대폰 큰 칸 상세 화면에서만 보이는 제품 설명: 구매 패널의 버튼·설명·사진을 그대로 옮겨 담습니다(js/shop/lampe-catalog.js에서 복제). -->
     <div class="catalog-detail-info" aria-label="Lampe 제품 설명"></div>
-    <!-- 휴대폰 니체 상세: 아래 #nichePanel의 버튼·설명·사진 칸을 옮겨 담습니다(niche-detail.js). -->
+    <!-- 휴대폰 니체 상세: 아래 #nichePanel의 버튼·설명·사진 칸을 옮겨 담습니다(js/shop/niche-detail.js). -->
     <div class="catalog-detail-info niche-detail-info" data-product="niche" aria-label="Niche 제품 설명"></div>
     <div class="catalog-rest">
       <p class="catalog-quote" lang="de">Genie ist das Talent (Naturgabe), welches der Kunst die Regel gibt.&emsp;《Critique of Judgment》</p>
       <p class="catalog-quote" lang="de">Man muss noch Chaos in sich haben, um einen tanzenden Stern gebären zu können.&emsp;《Also sprach Zarathustra》</p>
     </div>
   </section>
-  <!-- Shop 구매 패널: 주사위가 처음 자리보다 왼쪽 칸으로 가면 열리고, 한 칸 더 왼쪽으로 가면 사진이 보이도록 넓어집니다(문구는 임시). -->
   <div class="top-band">
-    <!-- 상단 띠 왼쪽·오른쪽 알약 버튼(랜딩·Shop 화면). Menu·Search·Account는 아직 자리만 있습니다. -->
+    <!-- 상단 띠 왼쪽 알약 버튼. Menu·Search·Account는 기능이 생기면 다시 더합니다(이전 모습은 git 기록 8657109). -->
     <nav class="band-nav band-left" aria-label="메인 메뉴">
-      <button class="band-pill" type="button" aria-disabled="true">Menu</button>
       <button id="navShop" class="band-pill" type="button">Shop</button>
       <button id="navMemo" class="band-pill" type="button">Memo</button>
     </nav>
-    <div class="band-nav band-right">
-      <button class="band-pill band-pill-quiet" type="button" aria-disabled="true">Search</button>
-      <button class="band-pill" type="button" aria-disabled="true">Account</button>
-    </div>
-    <a id="homeLogo" class="top-band-home" href="index.html" target="_top" aria-label="WÜRFEL 첫 화면으로 돌아가기"><img class="logo-graphic" src="assets/Graphic%20Logo_variable_re.png" alt=""><img class="logo-brand" src="assets/Brand_Logo.png" alt=""></a>
+    <a id="homeLogo" class="top-band-home" href="index.html" target="_top" aria-label="WÜRFEL 첫 화면으로 돌아가기"><img class="logo-brand" src="assets/umlaut_logotype01.png" alt=""><img class="logo-mark logo-mark-a" src="assets/umlaut_logotype_ae.png" alt=""><img class="logo-mark logo-mark-o" src="assets/umlaut_logotype_oe.png" alt=""><img class="logo-mark logo-mark-u" src="assets/umlaut_logotype02.png" alt=""></a>
     <!-- 장바구니(Shop 화면, 데스크톱·휴대폰): 아이콘의 빨간 숫자는 담은 개수입니다. -->
     <button id="cartButton" class="cart-button" type="button" aria-label="장바구니" aria-expanded="false" aria-controls="cartPopover">
       <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4h2.4l2.5 10.8h10.8L20.6 7H5.6"/><circle cx="9" cy="19" r="1.5" fill="currentColor" stroke="none"/><circle cx="16.8" cy="19" r="1.5" fill="currentColor" stroke="none"/></svg>
       <span class="cart-count" hidden>0</span>
     </button>
   </div>
-  <!-- 랜딩: 멈춘 주사위 옆을 따라다니는 담기 버튼(위치는 dice3d.js, 담기는 cart.js) -->
+  <!-- 랜딩: 멈춘 주사위 옆을 따라다니는 담기 버튼(위치는 js/landing/lampe.js, 담기는 js/shop/cart.js) -->
   <button id="landingTag" class="landing-tag" type="button" aria-label="Lampe 장바구니에 담기, ₩320,000"><span>Add</span><span class="landing-tag-price">₩320,000</span></button>
-  <!-- 랜딩에서 Lampe와 Niche를 굴려서 오가기(landing-duo.js) -->
+  <!-- 랜딩에서 Lampe와 Niche를 굴려서 오가기(js/landing/duo.js) -->
   <div id="duoStage" class="duo duo-stage" aria-label="Niche 3D 보기"><div class="duo-niche"></div></div>
   <button id="nicheTag" class="landing-tag" type="button" tabindex="-1" aria-label="Niche 장바구니에 담기, ₩24,000"><span>Add</span><span class="landing-tag-price">₩24,000</span></button>
   <nav class="duo duo-names" lang="de" aria-label="제품"><button type="button" data-name="lampe" aria-pressed="true">Lampe</button><button type="button" data-name="niche" aria-pressed="false">Niche</button></nav>
@@ -251,8 +144,7 @@
         <p class="cart-price"><span class="cart-price-krw">₩320,000</span><span class="cart-price-eur" lang="de">210 €</span></p>
       </div>
       <div class="cart-item" data-product="niche" hidden>
-        <!-- 니체 작은 사진 자리: 사진이 생기면 이 span을 <img class="cart-thumb" src="…" alt="">로 바꿉니다. -->
-        <span class="cart-thumb photo-slot" aria-hidden="true"></span>
+        <img class="cart-thumb" src="assets/cart-niche.png" alt="">
         <div class="cart-item-main">
           <p class="cart-name"><span lang="de">Niche</span> <span lang="ko">니체</span></p>
           <div class="cart-qty" role="group" aria-label="Niche 수량">
@@ -267,6 +159,7 @@
       <p class="cart-note" hidden>결제는 준비 중이에요.</p>
     </div>
   </div>
+  <!-- Shop 구매 패널: 주사위가 처음 자리보다 왼쪽 칸으로 가면 열리고, 한 칸 더 왼쪽으로 가면 사진이 보이도록 넓어집니다(문구는 임시). -->
   <aside id="shopPanel" class="shop-panel" data-product="lampe" aria-label="Lampe 구매" aria-hidden="true" inert>
     <div class="shop-panel-ruler" aria-hidden="true"></div>
     <div class="shop-panel-gallery" tabindex="0" aria-label="제품 사진">
@@ -313,7 +206,7 @@
     </div>
     </div>
   </aside>
-  <!-- Niche 니체 상세 화면(데스크톱): 왼쪽 무대에 3D 노트, 오른쪽에 Lampe와 같은 구매 패널. 동작은 niche-detail.js, 문구는 임시입니다. -->
+  <!-- Niche 니체 상세 화면(데스크톱): 왼쪽 무대에 3D 노트, 오른쪽에 Lampe와 같은 구매 패널. 동작은 js/shop/niche-detail.js, 문구는 임시입니다. -->
   <section id="nicheStage" class="niche-stage" aria-label="Niche 3D 보기" aria-hidden="true" inert>
     <div class="niche-stage-view"></div>
     <div class="niche-hint niche-hint-start">

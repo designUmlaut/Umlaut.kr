@@ -1,0 +1,7 @@
+# 사이트에 올리지 않는 작업용 파일
+.DS_Store
+.vscode/
+.claude/
+screenshots/
+mockups/
+dieline/
