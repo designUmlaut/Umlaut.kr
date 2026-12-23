@@ -30,6 +30,7 @@ Lampe(람페)와 Niche(니체)를 3D로 만져보고 담는 사이트입니다. 
 | `css/`, `css/memo/` | 화면별 모양 |
 | `lib/` | 외부 라이브러리 (three.js, p5, matter). 고치지 않습니다 |
 | `assets/` | 지금 화면에 쓰는 이미지와 3D 모델 |
+| `brand/` | 브랜드 아이덴티티 문서(공유 주소: /brand/). 이미지는 `brand/assets/`에 넣기 |
 | `design/unused-assets/` | 지금은 쓰지 않는 예전 이미지 보관 |
 
 ## 자주 고치는 곳

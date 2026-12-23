@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>umlaut® — Brand Identity</title>
+<link rel="icon" type="image/png" href="../assets/favicon-umlaut.png?v=2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@300;400;500&display=swap">
+<style>
+/* 글꼴: 사이트와 같은 방식(설치된 글꼴). 웹폰트 파일을 받으면 src만 바꾸면 됩니다. */
+@font-face { font-family: 'Brand Title'; src: local('Neue Brücke'), local('Neue Bruecke'), local('NeueBrucke-Regular'), local('NeueBruecke-Regular'); }
+@font-face { font-family: 'Brand Body'; font-weight: 400; src: local('NeueHaasDisplay-Roman'), local('Neue Haas Grotesk Display Pro 55 Roman'); unicode-range: U+0021-007E, U+00A1-00FF, U+0100-024F, U+20AC; }
+@font-face { font-family: 'Brand Body'; font-weight: 500; src: local('NeueHaasDisplay-Mediu'), local('Neue Haas Grotesk Display Pro 65 Medium'); unicode-range: U+0021-007E, U+00A1-00FF, U+0100-024F, U+20AC; }
+
+:root {
+  --ink: #121212; --sub: #6b6b6b; --line: #e3e3e3; --soft: #f5f5f5;
+  --body: 'Brand Body', 'Gothic A1', 'Apple SD Gothic Neo', -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  --title: 'Brand Title', 'Brand Body', 'Gothic A1', 'Apple SD Gothic Neo', sans-serif;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: #fff; color: var(--ink); font: 400 15px/1.75 var(--body); letter-spacing: .01em; }
+.page { max-width: 980px; margin: 0 auto; padding: 0 32px 120px; }
+header.cover { min-height: 72vh; display: flex; flex-direction: column; justify-content: space-between; padding: 40px 0 56px; border-bottom: 1px solid var(--ink); }
+.cover-top { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--sub); }
+.cover-top img { height: 34px; }
+.cover h1 { margin: 0; font: 400 clamp(48px, 9vw, 112px)/.95 var(--title); letter-spacing: -.01em; }
+.cover p { margin: 18px 0 0; max-width: 560px; color: var(--sub); }
+nav.toc { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 18px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+nav.toc a { color: var(--ink); text-decoration: none; }
+nav.toc a:hover { text-decoration: underline; }
+section { padding: 72px 0 8px; }
+.eyebrow { font-size: 12px; color: var(--sub); letter-spacing: .06em; text-transform: uppercase; margin: 0 0 10px; }
+h2 { margin: 0 0 28px; font: 400 clamp(30px, 4.4vw, 46px)/1.1 var(--title); }
+h3 { margin: 0 0 6px; font-size: 16px; font-weight: 500; }
+p { margin: 0 0 14px; }
+.lead { font-size: 17px; max-width: 720px; }
+.muted { color: var(--sub); }
+
+/* 키워드 카드 */
+.keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+.key { background: #fff; padding: 22px 22px 18px; }
+.key .no { font-size: 12px; color: var(--sub); }
+.key h3 { margin-top: 6px; }
+.key p { margin: 0; color: #3c3c3c; font-size: 14px; }
+
+/* 표 */
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 12px 14px 12px 0; border-bottom: 1px solid var(--line); }
+th { font-weight: 500; color: var(--sub); font-size: 12px; letter-spacing: .04em; }
+td:first-child { width: 120px; font-weight: 500; }
+
+/* 스펙트럼 */
+.spectrum { display: grid; gap: 0; border-top: 1px solid var(--ink); }
+.axis { display: grid; grid-template-columns: 44px 1fr; gap: 0 16px; padding: 22px 0; border-bottom: 1px solid var(--line); }
+.axis .no { font-size: 12px; color: var(--sub); padding-top: 2px; }
+.axis h3 { margin-bottom: 14px; }
+.ends { display: flex; justify-content: space-between; font-size: 12px; color: var(--sub); margin-bottom: 8px; }
+.track { position: relative; height: 22px; }
+.track::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--ink); }
+.track::after { content: ''; position: absolute; left: 0; right: 0; top: calc(50% - 4px); height: 9px; border-left: 1px solid var(--ink); border-right: 1px solid var(--ink); }
+.dot { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; }
+.dot.now { background: var(--ink); }
+.dot.aim { border: 1.5px solid var(--ink); background: #fff; }
+.dot.now.same { box-shadow: 0 0 0 3px #fff, 0 0 0 4.5px var(--ink); }
+.verdict { margin-top: 12px; font-size: 14px; }
+.tag { display: inline-block; font-size: 11px; line-height: 20px; padding: 0 9px; border-radius: 999px; margin-right: 8px; vertical-align: 1px; }
+.tag.ok { background: var(--ink); color: #fff; }
+.tag.half { background: #e6e6e6; color: var(--ink); }
+.tag.gap { border: 1px solid var(--ink); }
+.legend { display: flex; gap: 20px; font-size: 12px; color: var(--sub); margin: 0 0 18px; }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.legend i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.legend .now { background: var(--ink); }
+.legend .aim { border: 1.5px solid var(--ink); }
+
+/* 긴장 */
+.tension { display: grid; grid-template-columns: 44px 1fr; gap: 0 16px; padding: 22px 0; border-bottom: 1px solid var(--line); }
+.tension .no { font: 400 22px/1 var(--title); }
+.pair { font-size: 13px; color: var(--sub); margin-bottom: 6px; }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); border: 1px solid var(--line); margin-top: 12px; font-size: 14px; }
+.split div { background: #fff; padding: 12px 14px; }
+.split b { display: block; font-weight: 500; font-size: 12px; color: var(--sub); margin-bottom: 4px; }
+
+/* 로고 */
+.logo-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); border: 1px solid var(--line); margin: 8px 0 22px; }
+.logo-cell { background: #fff; min-height: 220px; display: flex; align-items: center; justify-content: center; position: relative; }
+.logo-cell.dark { background: var(--ink); }
+.logo-cell.dark img { filter: invert(1); }
+.logo-cell img { height: 92px; }
+.logo-cell small { position: absolute; left: 14px; bottom: 10px; font-size: 11px; color: var(--sub); }
+.quote { font: 400 clamp(20px, 2.6vw, 26px)/1.45 var(--title); max-width: 760px; margin: 0 0 22px; }
+
+/* 타이포 */
+.type-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); border: 1px solid var(--line); }
+.type-card { background: #fff; padding: 24px; }
+.type-card .sample-title { font: 400 64px/1 var(--title); margin: 18px 0 10px; }
+.type-card .sample-body { font: 400 22px/1.3 var(--body); margin: 18px 0 10px; }
+.type-card dl { display: grid; grid-template-columns: 70px 1fr; gap: 4px 10px; font-size: 13px; margin: 16px 0 0; }
+.type-card dt { color: var(--sub); }
+.type-card dd { margin: 0; }
+.type-img { width: 100%; margin-top: 14px; display: block; }
+.note { font-size: 12px; color: var(--sub); margin-top: 12px; }
+
+/* 우선순위 */
+ol.todo { list-style: none; padding: 0; margin: 0; counter-reset: t; border-top: 1px solid var(--ink); }
+ol.todo li { counter-increment: t; display: grid; grid-template-columns: 44px 1fr; gap: 0 16px; padding: 20px 0; border-bottom: 1px solid var(--line); }
+ol.todo li::before { content: counter(t, decimal-leading-zero); font-size: 12px; color: var(--sub); padding-top: 3px; }
+
+/* 무드보드 */
+.mood { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+.mood figure { margin: 0; }
+.mood img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; display: block; background: var(--soft); }
+.mood figcaption { font-size: 12px; color: var(--sub); margin-top: 6px; }
+.mood-empty { padding: 40px 24px; background: var(--soft); font-size: 13px; color: var(--sub); }
+.mood-empty code { color: var(--ink); }
+
+footer { margin-top: 96px; padding-top: 18px; border-top: 1px solid var(--ink); display: flex; justify-content: space-between; font-size: 12px; color: var(--sub); }
+footer a { color: var(--ink); }
+
+@media (max-width: 700px) {
+  .page { padding: 0 18px 80px; }
+  .logo-row, .type-grid, .split { grid-template-columns: 1fr; }
+  td:first-child { width: 88px; }
+  .axis, .tension { grid-template-columns: 30px 1fr; gap: 0 10px; }
+  ol.todo li { grid-template-columns: 30px 1fr; gap: 0 10px; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header class="cover">
+  <div class="cover-top">
+    <img src="../assets/symbols_square_bold.png" alt="umlaut® 로고">
+    <span>Brand Identity · Working Document</span>
+  </div>
+  <div>
+    <h1>umlaut®<br>Brand Identity</h1>
+    <p>무드보드 키워드를 지금 웹사이트의 시각 요소와 맞대어, 각 키워드가 스펙트럼 위 어디에 있고 어디로 가야 하는지 정리한 문서입니다.</p>
+  </div>
+</header>
+
+<nav class="toc" aria-label="목차">
+  <a href="#keywords">01 키워드</a>
+  <a href="#now">02 현재 시각 요소</a>
+  <a href="#spectrum">03 스펙트럼</a>
+  <a href="#tension">04 긴장과 정리</a>
+  <a href="#logo">05 로고</a>
+  <a href="#type">06 타이포그래피</a>
+  <a href="#next">07 다음 단계</a>
+  <a href="#mood">08 무드보드</a>
+</nav>
+
+<!-- 01 -->
+<section id="keywords">
+  <p class="eyebrow">01 — Keywords</p>
+  <h2>무드보드 키워드</h2>
+  <div class="keys">
+    <div class="key"><span class="no">01</span><h3>중성적</h3><p>성별·감정·유행에 기울지 않는 무채색의 바탕.</p></div>
+    <div class="key"><span class="no">02</span><h3>곡면 리듬의 유기적 산세리프</h3><p>직선 골격 위에 곡선이 리듬을 만드는 글자. 본문은 읽기 쉽게, 타이틀은 형태로 말한다.</p></div>
+    <div class="key"><span class="no">03</span><h3>변주된 미니멀리즘</h3><p>독일 미니멀리즘의 '덜어냄'을 계승하되, 형태는 한 번 비튼다.</p></div>
+    <div class="key"><span class="no">04</span><h3>쓰일수록 움직이는 로고</h3><p>고정된 editorial 표지가 아니라, 사용에 반응해 형태와 의미가 바뀌는 variable 로고.</p></div>
+    <div class="key"><span class="no">05</span><h3>아이디어 중심의 아트 오브제</h3><p>미술관이 사물을 작품으로 대하듯 일상 사물을 개념으로 다룬다. 개념성·체계성은 지향하고, 인쇄물 같은 정적인 문법은 따르지 않는다.</p></div>
+    <div class="key"><span class="no">06</span><h3>보이는 변칙</h3><p>일상 사물에 점 두 개를 찍는 '실험'이 움직일 때만이 아니라 멈춘 화면에서도 보여야 한다.</p></div>
+  </div>
+</section>
+
+<!-- 02 -->
+<section id="now">
+  <p class="eyebrow">02 — Current Site</p>
+  <h2>지금 웹사이트의 시각 요소</h2>
+  <table>
+    <thead><tr><th>요소</th><th>현재 상태</th></tr></thead>
+    <tbody>
+      <tr><td>색</td><td>흰색 · 거의 검정(#121212) · 회색 알약 버튼. 색은 제품(아이보리 패널, 새틴 금속)에만 있다.</td></tr>
+      <tr><td>글꼴</td><td>본문 Neue Haas Grotesk(읽기 위한 중립). 타이틀용 Neue Brücke는 체계상 정해졌고 사이트에는 아직 적용 전.</td></tr>
+      <tr><td>로고</td><td><code>( ¨ )</code> 곡선 괄호 + 네모 점. 마우스를 올리면 괄호가 열리고 ä → ö → ü가 들어온다.</td></tr>
+      <tr><td>레이아웃</td><td>흰 여백의 격자 목록, 제품 하나를 크게 보여 주는 상세 화면.</td></tr>
+      <tr><td>움직임</td><td>주사위를 굴리고 빛을 켜는 3D, 로고 변형, 담기 상호작용.</td></tr>
+      <tr><td>말투</td><td>칸트·니체 독일어 인용, 한국어·독일어 병기.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- 03 -->
+<section id="spectrum">
+  <p class="eyebrow">03 — Spectrum</p>
+  <h2>키워드별 경향성</h2>
+  <p class="lead">각 키워드를 양 끝이 있는 축으로 바꾸어, 지금 사이트가 어디에 있고 무드보드가 어디를 가리키는지 표시했습니다.</p>
+  <div class="legend"><span><i class="now"></i>현재 사이트</span><span><i class="aim"></i>지향점</span></div>
+  <div class="spectrum">
+
+    <div class="axis"><span class="no">①</span><div>
+      <h3>성격</h3>
+      <div class="ends"><span>중성적</span><span>표현적</span></div>
+      <div class="track"><span class="dot aim" style="left:14%"></span><span class="dot now same" style="left:14%"></span></div>
+      <p class="verdict"><span class="tag ok">일치</span>무채색과 그로테스크 본문이 이미 중성적이다.</p>
+    </div></div>
+
+    <div class="axis"><span class="no">②</span><div>
+      <h3>형태</h3>
+      <div class="ends"><span>기하 · 직선</span><span>유기 · 곡면</span></div>
+      <div class="track"><span class="dot now" style="left:42%"></span><span class="dot aim" style="left:68%"></span></div>
+      <p class="verdict"><span class="tag half">체계상 충족</span>로고의 곡면 괄호와 타이틀 글꼴 Neue Brücke가 곡면 리듬을 맡는다. 본문 Neue Haas는 가독성을 위한 의도적인 중립. 남은 일은 Neue Brücke를 사이트 타이틀에 실제로 적용하는 것.</p>
+    </div></div>
+
+    <div class="axis"><span class="no">③</span><div>
+      <h3>미니멀리즘</h3>
+      <div class="ends"><span>환원적 (덜어냄)</span><span>변주된 (비틀기)</span></div>
+      <div class="track"><span class="dot now" style="left:30%"></span><span class="dot aim" style="left:64%"></span></div>
+      <p class="verdict"><span class="tag half">반쯤 일치</span>덜어낸 정도는 충분하다. 변주는 움직일 때만 드러나고, 멈춘 화면은 아직 환원적이다.</p>
+    </div></div>
+
+    <div class="axis"><span class="no">④</span><div>
+      <h3>시간성</h3>
+      <div class="ends"><span>정적 · editorial</span><span>운동적 · 사용 중심</span></div>
+      <div class="track"><span class="dot aim" style="left:80%"></span><span class="dot now" style="left:90%"></span></div>
+      <p class="verdict"><span class="tag ok">일치 이상</span>3D 주사위와 로고 호버가 강하다. 오히려 멈춘 화면이 정적이라는 점이 ③·⑥과 연결된다.</p>
+    </div></div>
+
+    <div class="axis"><span class="no">⑤</span><div>
+      <h3>맥락</h3>
+      <div class="ends"><span>일상 상업 (쇼핑몰)</span><span>미술관 · 전시</span></div>
+      <div class="track"><span class="dot now" style="left:68%"></span><span class="dot aim" style="left:76%"></span></div>
+      <p class="verdict"><span class="tag ok">대체로 일치</span>넓은 여백, 제품 하나를 크게 보여 주는 화면, 철학 인용이 이미 전시의 톤을 만든다. 다만 인용처럼 지면에 고정된 텍스트는 도록 같은 editorial로 굳기 쉽다.</p>
+    </div></div>
+
+    <div class="axis"><span class="no">⑥</span><div>
+      <h3>변칙성</h3>
+      <div class="ends"><span>정형</span><span>실험 · 변칙</span></div>
+      <div class="track"><span class="dot now" style="left:32%"></span><span class="dot aim" style="left:72%"></span></div>
+      <p class="verdict"><span class="tag gap">부족</span>변칙이 로고 호버와 주사위 굴리기 안에만 숨어 있다. 가장 큰 거리가 남은 축.</p>
+    </div></div>
+
+  </div>
+  <p class="note">요약 — 중성성(①), 운동성(④), 전시성(⑤)은 지향점 근처에 있다. 곡면 리듬(②)은 체계로 해결했고 적용이 남았다. 거리가 가장 큰 것은 변주(③)와 변칙의 가시성(⑥)이다.</p>
+</section>
+
+<!-- 04 -->
+<section id="tension">
+  <p class="eyebrow">04 — Tension</p>
+  <h2>키워드 사이의 긴장과 정리</h2>
+
+  <div class="tension"><span class="no">A</span><div>
+    <p class="pair">독일 미니멀리즘 계승 ↔ 곡면 유기적 산세리프</p>
+    <h3>태도는 계승하고, 형태는 비튼다</h3>
+    <p>독일 미니멀리즘은 흔히 직선과 격자로 읽히지만, 디터 람스의 제품도 모서리는 둥글었다. 계승할 것은 '덜어내되 더 낫게'라는 태도이고, 형태의 곡면은 그 위의 변주다. 그래서 모순이 아니라 '변주된 미니멀리즘'의 정의가 된다.</p>
+  </div></div>
+
+  <div class="tension"><span class="no">B</span><div>
+    <p class="pair">variable 로고 ↔ 미술관 아이덴티티</p>
+    <h3>기관의 무게감에, 손이 일으키는 변화</h3>
+    <p>테이트 모던은 가변 로고로 '고정되지 않은 기관'을 보여 준 대표 사례이고, 리움은 절제된 고정형으로 기관의 무게감을 보여 준다. umlaut는 그 사이에서 기관의 무게감은 가져오되, 변화는 사용자의 손이 일으킨다.</p>
+    <div class="split">
+      <div><b>테이트 모던</b>보는 사람과 상관없이 스스로 변하는 장식적 변화</div>
+      <div><b>umlaut®</b>사용자가 건드려야 일어나고, 결과가 의미(ä·ö·ü)를 갖는 기능적 변화</div>
+    </div>
+  </div></div>
+
+  <div class="tension"><span class="no">C</span><div>
+    <p class="pair">미술관 지향 ↔ editorial · 정적 색채 지양</p>
+    <h3>개념은 가져오고, 인쇄물 문법은 두고 온다</h3>
+    <p>미술관 아이덴티티는 도록·포스터 같은 인쇄물 중심으로 흐르기 쉽다. 둘을 나누면 충돌하지 않는다.</p>
+    <div class="split">
+      <div><b>가져올 것</b>개념 중심성, 시스템으로서의 아이덴티티, 사물을 작품으로 대하는 시선</div>
+      <div><b>두고 올 것</b>큰 타이틀과 정적인 지면 구성, 도록 같은 색채</div>
+    </div>
+  </div></div>
+
+  <div class="tension"><span class="no">D</span><div>
+    <p class="pair">미술관 지향 ↔ 일상 사물</p>
+    <h3>레디메이드의 논리 — 점 두 개가 맥락을 바꾼다</h3>
+    <p>일상 사물을 미술관의 시선으로 보여 주는 것은 뒤샹의 레디메이드와 같은 논리다. 평범한 사물이 맥락을 바꾸는 것만으로 작품이 된다. umlaut에서 그 '맥락을 바꾸는 행위'가 점 두 개를 찍는 것이고, 이는 로고의 의미와 그대로 이어진다.</p>
+  </div></div>
+</section>
+
+<!-- 05 -->
+<section id="logo">
+  <p class="eyebrow">05 — Logo</p>
+  <h2>로고 ( ¨ )</h2>
+  <div class="logo-row">
+    <div class="logo-cell"><img src="../assets/symbols_square_bold.png" alt="umlaut® 로고, 흰 배경"><small>기본</small></div>
+    <div class="logo-cell dark"><img src="../assets/symbols_square_bold.png" alt="umlaut® 로고, 검정 배경"><small>반전</small></div>
+  </div>
+  <p class="quote">a에 점 두 개만 찍으면 ä가 된다. 글자는 그대로인데 소리가 달라진다.</p>
+  <table>
+    <tbody>
+      <tr><td>점 두 개</td><td>움라우트를 만드는 점(트레마, Umlautpunkte). 익숙한 것을 살짝 비틀어 다르게 만드는 <b>변칙</b>.</td></tr>
+      <tr><td>괄호 ( )</td><td>무엇이든 들어올 수 있는 자리, 곧 <b>일상의 사물</b>.</td></tr>
+      <tr><td>괄호 위의 점</td><td>아직 내려앉지 않은 점. <b>'움라우트가 될 수 있음'</b> 그 자체.</td></tr>
+      <tr><td>움직임</td><td>마우스를 올리면 점이 사라지고 괄호가 열리며 ä → ö → ü가 들어온다. 가능성이 실제가 되는 순간.</td></tr>
+      <tr><td>이름</td><td>umlaut는 브랜드 이름이자 이 변화 자체를 부르는 말. 두 의미가 겹치도록 의도했다.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- 06 -->
+<section id="type">
+  <p class="eyebrow">06 — Typography</p>
+  <h2>타이포그래피 체계</h2>
+  <p class="lead">역할을 나눠 두 기준을 함께 충족한다. 타이틀은 곡면 리듬으로 브랜드의 형태를 말하고, 본문은 중립으로 읽기에 집중한다.</p>
+  <div class="type-grid">
+    <div class="type-card">
+      <p class="eyebrow">Title</p>
+      <h3>Neue Brücke — Due Studio</h3>
+      <p class="sample-title">umlaut® Ää Öö Üü</p>
+      <dl><dt>역할</dt><dd>메인 타이틀, 제품명, 섹션 제목</dd><dt>담당 키워드</dt><dd>② 곡면 리듬 · ③ 변주된 미니멀리즘</dd><dt>사이트</dt><dd>적용 전</dd></dl>
+      <img class="type-img" src="assets/type-title.png" alt="Neue Brücke 견본" onerror="this.remove()">
+    </div>
+    <div class="type-card">
+      <p class="eyebrow">Body</p>
+      <h3>Neue Haas Grotesk Display</h3>
+      <p class="sample-body">Lampe 람페 ₩320,000 · 210 €</p>
+      <dl><dt>역할</dt><dd>본문, 가격, 버튼, 안내 문구</dd><dt>담당 키워드</dt><dd>① 중성적 · 가독성</dd><dt>한글</dt><dd>Gothic A1</dd><dt>사이트</dt><dd>사용 중</dd></dl>
+      <img class="type-img" src="assets/type-body.png" alt="Neue Haas Grotesk 견본" onerror="this.remove()">
+    </div>
+  </div>
+  <p class="note">견본 글자는 보는 컴퓨터에 글꼴이 설치되어 있을 때만 해당 글꼴로 보입니다. 누구에게나 똑같이 보이게 하려면 <code>brand/assets/type-title.png</code>, <code>type-body.png</code>로 견본 이미지를 넣어 주세요.</p>
+</section>
+
+<!-- 07 -->
+<section id="next">
+  <p class="eyebrow">07 — Next</p>
+  <h2>다음 단계</h2>
+  <ol class="todo">
+    <li><div><h3>타이틀에 Neue Brücke 적용 (②)</h3><p class="muted">웹폰트 라이선스를 받아 사이트의 제품명·제목에 적용한다. 본문 Neue Haas도 같은 시점에 웹폰트로 바꾸면, 설치하지 않은 방문자에게도 의도한 글꼴이 보인다.</p></div></li>
+    <li><div><h3>멈춘 화면의 변칙 (③ · ⑥)</h3><p class="muted">점 두 개 모티프를 정지 화면에도 심는다. 예: 제품명·숫자 위, 목록 칸의 모서리, 빈 칸(Coming Soon)에 점 두 개.</p></div></li>
+    <li><div><h3>전시의 톤은 유지, editorial로 굳지 않게 (⑤)</h3><p class="muted">철학 인용처럼 지면에 고정된 텍스트는 도록 쪽으로 기운다. 같은 내용을 움직임이나 상호작용 속에서 드러나게 한다.</p></div></li>
+  </ol>
+</section>
+
+<!-- 08 -->
+<section id="mood">
+  <p class="eyebrow">08 — Moodboard</p>
+  <h2>무드보드</h2>
+  <div class="mood" id="moodGrid"></div>
+  <div class="mood-empty" id="moodEmpty" hidden>아직 이미지가 없습니다. <code>brand/assets/</code> 폴더에 <code>mood-01.jpg</code> ~ <code>mood-12.jpg</code>를 넣으면 여기에 나타납니다.</div>
+</section>
+
+<footer>
+  <span>umlaut® Brand Identity — Working Document</span>
+  <a href="../">umlaut® 사이트 →</a>
+</footer>
+
+</div>
+<script>
+// 무드보드 이미지 목록: brand/assets/ 안의 파일 이름과 설명. 파일이 없는 칸은 보이지 않습니다.
+const MOOD = [
+  { file: 'mood-01.jpg', caption: '' }, { file: 'mood-02.jpg', caption: '' }, { file: 'mood-03.jpg', caption: '' },
+  { file: 'mood-04.jpg', caption: '' }, { file: 'mood-05.jpg', caption: '' }, { file: 'mood-06.jpg', caption: '' },
+  { file: 'mood-07.jpg', caption: '' }, { file: 'mood-08.jpg', caption: '' }, { file: 'mood-09.jpg', caption: '' },
+  { file: 'mood-10.jpg', caption: '' }, { file: 'mood-11.jpg', caption: '' }, { file: 'mood-12.jpg', caption: '' },
+];
+const grid = document.getElementById('moodGrid');
+let loaded = 0, settled = 0;
+const done = () => { if (++settled === MOOD.length && !loaded) document.getElementById('moodEmpty').hidden = false; };
+for (const item of MOOD) {
+  const fig = document.createElement('figure');
+  const img = new Image();
+  img.alt = item.caption || '';
+  img.onload = () => { loaded++; done(); };
+  img.onerror = () => { fig.remove(); done(); };
+  img.src = 'assets/' + item.file;
+  fig.append(img);
+  if (item.caption) { const cap = document.createElement('figcaption'); cap.textContent = item.caption; fig.append(cap); }
+  grid.append(fig);
+}
+</script>
+</body>
+</html>
