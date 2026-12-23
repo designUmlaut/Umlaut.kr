@@ -71,11 +71,23 @@ td:first-child { width: 120px; font-weight: 500; }
 .tag.ok { background: var(--ink); color: #fff; }
 .tag.half { background: #e6e6e6; color: var(--ink); }
 .tag.gap { border: 1px solid var(--ink); }
-.legend { display: flex; gap: 20px; font-size: 12px; color: var(--sub); margin: 0 0 18px; }
-.legend span { display: inline-flex; align-items: center; gap: 8px; }
-.legend i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
-.legend .now { background: var(--ink); }
-.legend .aim { border: 1.5px solid var(--ink); }
+.spectrum-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 12px; }
+.spectrum-tools .tools-label { color: var(--sub); margin-right: 4px; }
+.spectrum-tools .tools-gap { flex: 1; }
+.spectrum-tools button, .board-tools button, .board-tools label, .board-zoom button { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--ink); font: inherit; font-size: 12px; cursor: pointer; }
+.spectrum-tools button:hover, .board-tools button:hover, .board-tools label:hover, .board-zoom button:hover { border-color: var(--ink); }
+.spectrum-tools button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.spectrum-tools button[aria-pressed="true"] i.now { background: #fff; }
+.spectrum-tools button[aria-pressed="true"] i.aim { border-color: #fff; }
+.spectrum-tools i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.spectrum-tools i.now { background: var(--ink); }
+.spectrum-tools i.aim { border: 1.5px solid var(--ink); }
+.tools-hint { margin: 0 0 16px; }
+.track { cursor: pointer; touch-action: none; }
+.track.is-dragging { cursor: grabbing; }
+.dot { cursor: grab; transition: box-shadow .15s; }
+.dot:focus-visible { outline: 2px solid #8a8a8a; outline-offset: 3px; }
+.track.is-dragging .dot { transition: none; }
 
 /* 긴장 */
 .tension { display: grid; grid-template-columns: 44px 1fr; gap: 0 16px; padding: 22px 0; border-bottom: 1px solid var(--line); }
@@ -110,13 +122,51 @@ ol.todo { list-style: none; padding: 0; margin: 0; counter-reset: t; border-top:
 ol.todo li { counter-increment: t; display: grid; grid-template-columns: 44px 1fr; gap: 0 16px; padding: 20px 0; border-bottom: 1px solid var(--line); }
 ol.todo li::before { content: counter(t, decimal-leading-zero); font-size: 12px; color: var(--sub); padding-top: 3px; }
 
-/* 무드보드 */
-.mood { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
-.mood figure { margin: 0; }
-.mood img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; display: block; background: var(--soft); }
-.mood figcaption { font-size: 12px; color: var(--sub); margin-top: 6px; }
-.mood-empty { padding: 40px 24px; background: var(--soft); font-size: 13px; color: var(--sub); }
-.mood-empty code { color: var(--ink); }
+/* 무드보드 보드 */
+.view-switch { position: fixed; left: 0; right: 0; top: 0; z-index: 50; height: 52px; display: flex; align-items: center; gap: 16px; padding: 0 20px; background: rgba(255,255,255,.92); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.vs-logo img { height: 24px; display: block; }
+.vs-tabs { display: flex; padding: 3px; border-radius: 999px; background: #efefef; }
+.vs-tabs button { height: 30px; padding: 0 18px; border: 0; border-radius: 999px; background: transparent; color: var(--sub); font: 500 13px/1 var(--body); cursor: pointer; }
+.vs-tabs button[aria-selected="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.vs-title { margin-left: auto; font-size: 12px; color: var(--sub); }
+body { padding-top: 52px; }
+body.is-image { overflow: hidden; }
+.image-view { position: fixed; left: 0; right: 0; top: 52px; bottom: 0; }
+.image-view[hidden] { display: none; }
+.board { position: absolute; inset: 0; background: #fafafa; overflow: hidden; }
+.board-note { position: absolute; left: 12px; bottom: 34px; z-index: 2; margin: 0; max-width: 520px; font-size: 11px; color: var(--sub); pointer-events: none; }
+.board-note code { color: var(--ink); }
+.stockists { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); border: 1px solid var(--line); }
+.stockists li { background: #fff; padding: 26px 24px 30px; }
+.stockists .no { font-size: 12px; color: var(--sub); }
+.stockists h3 { margin: 10px 0 0; font: 400 clamp(26px, 3.4vw, 36px)/1.1 var(--title); }
+.board-viewport { position: absolute; inset: 0; cursor: grab; touch-action: none; background-image: radial-gradient(#d4d4d4 1px, transparent 1.2px); }
+.board-viewport.is-panning { cursor: grabbing; }
+.board-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.b-item, .b-note { position: absolute; user-select: none; -webkit-user-select: none; cursor: move; }
+.b-item { background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.1); }
+.b-item img { display: block; width: 100%; height: auto; pointer-events: none; }
+.b-name { position: absolute; left: 0; top: -26px; font-size: 13px; color: var(--sub); white-space: nowrap; opacity: 0; }
+.b-item:hover .b-name, .b-item.is-selected .b-name { opacity: 1; }
+.b-note { min-height: 90px; padding: 18px 20px; background: #efede6; box-shadow: 0 1px 4px rgba(0,0,0,.08); font-size: 26px; line-height: 1.45; }
+.b-note .b-text { min-height: 1.45em; outline: none; white-space: pre-wrap; word-break: break-word; }
+.b-note .b-text:empty::before { content: '메모'; color: #a9a59a; }
+.b-note.is-editing { cursor: text; user-select: text; -webkit-user-select: text; }
+.b-item.is-selected, .b-note.is-selected { outline: 3px solid var(--ink); outline-offset: 2px; }
+.b-resize { position: absolute; right: -11px; bottom: -11px; width: 22px; height: 22px; border: 3px solid var(--ink); border-radius: 50%; background: #fff; cursor: nwse-resize; opacity: 0; }
+.b-item:hover .b-resize, .b-note:hover .b-resize, .is-selected .b-resize { opacity: 1; }
+.b-del { position: absolute; top: -13px; right: -13px; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: var(--ink); color: #fff; font-size: 16px; line-height: 26px; cursor: pointer; opacity: 0; }
+.b-note:hover .b-del, .b-note.is-selected .b-del { opacity: 1; }
+.board-tools { position: absolute; left: 12px; top: 12px; right: 12px; z-index: 2; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; }
+.board-tools > * { pointer-events: auto; }
+.board-zoom { position: absolute; right: 12px; bottom: 12px; z-index: 2; display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.board-zoom span { min-width: 42px; text-align: center; }
+.board-zoom button { width: 30px; padding: 0; justify-content: center; font-size: 15px; }
+.board-hint { position: absolute; left: 12px; bottom: 12px; z-index: 2; margin: 0; font-size: 11px; color: var(--sub); pointer-events: none; }
+.board-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 13px; color: var(--sub); pointer-events: none; }
+.board-empty code { color: var(--ink); }
+.board-empty[hidden] { display: none; }
+@media (max-width: 700px) { .board-hint, .board-note, .vs-title { display: none; } .stockists { grid-template-columns: 1fr; } }
 
 footer { margin-top: 96px; padding-top: 18px; border-top: 1px solid var(--ink); display: flex; justify-content: space-between; font-size: 12px; color: var(--sub); }
 footer a { color: var(--ink); }
@@ -131,7 +181,37 @@ footer a { color: var(--ink); }
 </style>
 </head>
 <body>
-<div class="page">
+<div class="view-switch" role="tablist" aria-label="보기 전환">
+  <a class="vs-logo" href="#" aria-label="문서 맨 위로"><img src="../assets/symbols_square_bold.png" alt=""></a>
+  <div class="vs-tabs">
+    <button type="button" role="tab" data-view="text" aria-selected="true">Text</button>
+    <button type="button" role="tab" data-view="image" aria-selected="false">Image</button>
+  </div>
+  <span class="vs-title">umlaut® Brand Identity</span>
+</div>
+
+<main class="image-view" id="imageView" hidden>
+  <div class="board" id="board">
+    <div class="board-viewport"><div class="board-world"></div></div>
+    <div class="board-tools" role="toolbar" aria-label="무드보드 도구">
+      <button type="button" data-act="fit">화면에 맞추기</button>
+      <button type="button" data-act="note">메모 추가</button>
+      <button type="button" data-act="arrange">다시 정렬</button>
+      <button type="button" data-act="export">배치 내보내기</button>
+      <label>배치 불러오기<input type="file" accept="application/json,.json" data-act="import" hidden></label>
+    </div>
+    <div class="board-zoom">
+      <button type="button" data-act="zoom-out" aria-label="축소">−</button>
+      <span data-zoom-label>50%</span>
+      <button type="button" data-act="zoom-in" aria-label="확대">+</button>
+    </div>
+    <p class="board-hint">빈 곳 끌기: 이동 · ⌘/Ctrl+스크롤: 확대 · 빈 곳 두 번 누르기: 메모 · 메모 두 번 누르기: 쓰기</p>
+    <div class="board-empty" hidden><p>아직 이미지가 없습니다.<br><code>brand/assets/</code>에 <code>mood-01.jpg</code>, <code>mood-02.png</code> …를 넣으면 여기에 펼쳐집니다.</p></div>
+  </div>
+  <p class="board-note">배치는 이 브라우저에 저장됩니다. 모두에게 같은 배치로 보이게 하려면 '배치 내보내기'로 받은 <code>board.json</code>을 <code>brand/assets/</code>에 넣고 올려 주세요.</p>
+</main>
+
+<div class="page" id="textView">
 
 <header class="cover">
   <div class="cover-top">
@@ -152,7 +232,7 @@ footer a { color: var(--ink); }
   <a href="#logo">05 로고</a>
   <a href="#type">06 타이포그래피</a>
   <a href="#next">07 다음 단계</a>
-  <a href="#mood">08 무드보드</a>
+  <a href="#stockists">08 기대 입점 리스트</a>
 </nav>
 
 <!-- 01 -->
@@ -191,7 +271,15 @@ footer a { color: var(--ink); }
   <p class="eyebrow">03 — Spectrum</p>
   <h2>키워드별 경향성</h2>
   <p class="lead">각 키워드를 양 끝이 있는 축으로 바꾸어, 지금 사이트가 어디에 있고 무드보드가 어디를 가리키는지 표시했습니다.</p>
-  <div class="legend"><span><i class="now"></i>현재 사이트</span><span><i class="aim"></i>지향점</span></div>
+  <div class="spectrum-tools" role="toolbar" aria-label="스펙트럼 점 옮기기">
+    <span class="tools-label">막대를 눌러 옮길 점</span>
+    <button type="button" data-mode="now" aria-pressed="true"><i class="now"></i>현재 사이트</button>
+    <button type="button" data-mode="aim" aria-pressed="false"><i class="aim"></i>지향점</button>
+    <span class="tools-gap"></span>
+    <button type="button" data-act="reset">처음 값으로</button>
+    <button type="button" data-act="copy">링크 복사</button>
+  </div>
+  <p class="note tools-hint">점을 직접 끌거나, 위에서 고른 점이 막대를 누른 자리로 옮겨집니다. 바꾼 배치는 이 브라우저에 저장되고, '링크 복사'로 받은 주소를 보내면 상대도 같은 배치로 봅니다.</p>
   <div class="spectrum">
 
     <div class="axis"><span class="no">①</span><div>
@@ -334,11 +422,13 @@ footer a { color: var(--ink); }
 </section>
 
 <!-- 08 -->
-<section id="mood">
-  <p class="eyebrow">08 — Moodboard</p>
-  <h2>무드보드</h2>
-  <div class="mood" id="moodGrid"></div>
-  <div class="mood-empty" id="moodEmpty" hidden>아직 이미지가 없습니다. <code>brand/assets/</code> 폴더에 <code>mood-01.jpg</code> ~ <code>mood-12.jpg</code>를 넣으면 여기에 나타납니다.</div>
+<section id="stockists">
+  <p class="eyebrow">08 — Stockists</p>
+  <h2>기대 입점 리스트</h2>
+  <ol class="stockists">
+    <li><span class="no">01</span><h3>로파</h3></li>
+    <li><span class="no">02</span><h3>하이츠 스토어</h3></li>
+  </ol>
 </section>
 
 <footer>
@@ -347,28 +437,7 @@ footer a { color: var(--ink); }
 </footer>
 
 </div>
-<script>
-// 무드보드 이미지 목록: brand/assets/ 안의 파일 이름과 설명. 파일이 없는 칸은 보이지 않습니다.
-const MOOD = [
-  { file: 'mood-01.jpg', caption: '' }, { file: 'mood-02.jpg', caption: '' }, { file: 'mood-03.jpg', caption: '' },
-  { file: 'mood-04.jpg', caption: '' }, { file: 'mood-05.jpg', caption: '' }, { file: 'mood-06.jpg', caption: '' },
-  { file: 'mood-07.jpg', caption: '' }, { file: 'mood-08.jpg', caption: '' }, { file: 'mood-09.jpg', caption: '' },
-  { file: 'mood-10.jpg', caption: '' }, { file: 'mood-11.jpg', caption: '' }, { file: 'mood-12.jpg', caption: '' },
-];
-const grid = document.getElementById('moodGrid');
-let loaded = 0, settled = 0;
-const done = () => { if (++settled === MOOD.length && !loaded) document.getElementById('moodEmpty').hidden = false; };
-for (const item of MOOD) {
-  const fig = document.createElement('figure');
-  const img = new Image();
-  img.alt = item.caption || '';
-  img.onload = () => { loaded++; done(); };
-  img.onerror = () => { fig.remove(); done(); };
-  img.src = 'assets/' + item.file;
-  fig.append(img);
-  if (item.caption) { const cap = document.createElement('figcaption'); cap.textContent = item.caption; fig.append(cap); }
-  grid.append(fig);
-}
-</script>
+<script src="spectrum.js?v=2"></script>
+<script src="board.js?v=2"></script>
 </body>
 </html>
