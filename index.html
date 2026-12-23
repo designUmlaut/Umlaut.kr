@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="WÜRFEL 뷔르펠. 주사위 조명 Lampe와 링 메모패드 Niche를 3D로 굴려 보고 담아 보세요.">
-  <meta property="og:title" content="WÜRFEL">
+  <meta name="description" content="umlaut 움라우트. 주사위 조명 Lampe와 링 메모패드 Niche를 3D로 굴려 보고 담아 보세요.">
+  <meta property="og:title" content="umlaut">
   <meta property="og:description" content="주사위 조명 Lampe와 링 메모패드 Niche">
-  <meta property="og:image" content="https://diceurim.github.io/designwuerfel.kr/assets/productimage01.jpeg">
+  <meta property="og:image" content="https://designumlaut.github.io/Umlaut.kr/assets/productimage01.jpeg">
   <meta property="og:type" content="website">
-  <title>WÜRFEL</title>
+  <title>umlaut</title>
   <link rel="icon" type="image/png" href="assets/faviconimage_test.png">
   <style>
     html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; background: #121212; }
@@ -29,7 +29,7 @@
 <link rel="stylesheet" href="css/cursor.css?v=1">
 </head>
 <body>
-  <iframe id="viewer" title="WÜRFEL" hidden></iframe>
+  <iframe id="viewer" title="umlaut" hidden></iframe>
   <script>
     // 새로 열거나 새로고침하면 늘 랜딩에서 시작합니다.
     if (location.hash) history.replaceState(null, '', location.pathname + location.search);
@@ -42,7 +42,7 @@
       if (viewer.getAttribute('src') !== source) viewer.src = source;
       viewer.hidden = false;
       document.documentElement.classList.toggle('is-landing', !open);
-      document.title = open ? `WÜRFEL · ${view === 'memo' ? 'Memo' : 'Shop'}` : 'WÜRFEL';
+      document.title = open ? `umlaut · ${view === 'memo' ? 'Memo' : 'Shop'}` : 'umlaut';
     }
     // 처음부터 키보드(방향키·스페이스바)로 주사위를 굴릴 수 있도록 작품 페이지에 키보드 초점을 넘깁니다.
     const focusViewer = () => viewer.contentWindow?.focus();
