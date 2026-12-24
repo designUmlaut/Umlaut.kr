@@ -8,10 +8,10 @@ body:not(.is-writing) .top-band {
 body.is-shop .top-band { background: #fff; }
 .top-band-home { display: block; padding: 0; border: 0; background: none; cursor: pointer; }
 .top-band-home:focus-visible { outline: 2px solid #8a8a8a; outline-offset: 4px; }
-/* 로고: symbols_square_bold.png 한 장을 세 조각(점 두 개 · 왼쪽 괄호 · 오른쪽 괄호)으로 잘라 겹쳐 보여 줍니다.
+/* 로고: symbols.png 한 장을 세 조각(점 두 개 · 왼쪽 괄호 · 오른쪽 괄호)으로 잘라 겹쳐 보여 줍니다.
    마우스를 올리면 점은 위로 사라지고 괄호가 벌어지며, 그 안에 ä → ö → ü 순서로 글자가 들어온 뒤 ü에서 멈춥니다.
    크기는 --logo-h(로고 높이), 빠르기는 --logo-step(한 글자가 머무는 시간)으로 정합니다. */
-.top-band-home { position: relative; --logo-h: 34px; --logo-step: .28s; width: calc(var(--logo-h) * 555 / 520); height: var(--logo-h); }
+.top-band-home { position: relative; --logo-h: 34px; --logo-step: .28s; width: calc(var(--logo-h) * 543 / 514); height: var(--logo-h); }
 .top-band-home img { display: none; position: absolute; pointer-events: none; }
 .top-band-home .logo-brand { left: 0; top: 0; width: 100%; height: 100%; }
 body.is-shop .logo-brand, body.is-shop .logo-mark { display: block; filter: invert(.0706); }   /* 로고 그림은 #000이라 7.06%만 뒤집어 #121212로 맞춥니다. */
