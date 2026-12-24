@@ -30,6 +30,13 @@ body.is-shop.shop-catalog .logo-brand, body.is-shop.shop-catalog .logo-mark { fi
  25%, 75% { opacity: 1; transform: translateX(-50%) scale(1); }
  100% { opacity: 0; transform: translateX(-50%) scale(1); }
 }
+/* 휴대폰처럼 마우스를 올릴 수 없는 화면: 들어올 때와 로고를 누를 때 js/nav.js가 .is-playing을 잠시 붙여 같은 움직임을 보여 줍니다. */
+.top-band-home.is-playing .logo-dots { opacity: 0; transform: translateY(-30%); }
+.top-band-home.is-playing .logo-paren-l { transform: translateX(-18%); }
+.top-band-home.is-playing .logo-paren-r { transform: translateX(18%); }
+.top-band-home.is-playing .logo-mark-a { animation: logo-pass calc(var(--logo-step) * 1.5) linear .16s both; }
+.top-band-home.is-playing .logo-mark-o { animation: logo-pass calc(var(--logo-step) * 1.5) linear calc(.16s + var(--logo-step)) both; }
+.top-band-home.is-playing .logo-mark-u { opacity: 1; transform: translateX(-50%) scale(1); transition-delay: calc(.16s + var(--logo-step) * 2); }
 @media (hover: hover) {
  .top-band-home:hover .logo-dots { opacity: 0; transform: translateY(-30%); }
  .top-band-home:hover .logo-paren-l { transform: translateX(-18%); }
@@ -45,7 +52,9 @@ body.is-shop.shop-catalog .logo-brand, body.is-shop.shop-catalog .logo-mark { fi
 /* 기기에서 '동작 줄이기'를 켰으면 괄호는 움직이지 않고, ä·ö 없이 점이 ü로 바뀌기만 합니다. */
 @media (prefers-reduced-motion: reduce) {
  .top-band-home .logo-dots, .top-band-home .logo-mark-u { transition: opacity .2s; }
- .top-band-home:hover .logo-mark-a, .top-band-home:hover .logo-mark-o { animation: none; }
+ .top-band-home:hover .logo-mark-a, .top-band-home:hover .logo-mark-o, .top-band-home.is-playing .logo-mark-a, .top-band-home.is-playing .logo-mark-o { animation: none; }
+ .top-band-home.is-playing .logo-brand { transform: none; }
+ .top-band-home.is-playing .logo-mark-u { transform: translateX(-50%); transition-delay: 0s; }
  .top-band-home .logo-brand, .top-band-home:hover .logo-brand, .top-band-home:focus-visible .logo-brand { transform: none; }
  .top-band-home .logo-mark, .top-band-home:hover .logo-mark-u, .top-band-home:focus-visible .logo-mark-u { transform: translateX(-50%); transition-delay: 0s; }
 }

@@ -21,3 +21,20 @@ navMemo.addEventListener('click', () => { if (shopMode) goView('memo'); });   //
 
 // 지금 보고 있는 화면의 알약을 진하게 표시합니다(랜딩은 표시 없음).
 if (!LANDING_VIEW) (shopMode ? navShop : navMemo).classList.add('is-active');
+
+// 로고 움직임 ( ¨ ) → ( ü ): 마우스를 올릴 수 없는 화면(휴대폰)에서는 들어올 때 한 번, 로고를 누를 때 한 번 보여 줍니다.
+const homeLogo = document.getElementById('homeLogo');
+if (homeLogo && matchMedia('(hover: none)').matches) {
+  const LOGO_HOLD = 1500;   // ü가 머무는 시간(ms)
+  let logoTimer = 0;
+  const playLogo = (delay = 0) => {
+    clearTimeout(logoTimer);
+    logoTimer = setTimeout(() => {
+      homeLogo.classList.remove('is-playing'); void homeLogo.offsetWidth;   // 다시 누르면 처음부터
+      homeLogo.classList.add('is-playing');
+      logoTimer = setTimeout(() => homeLogo.classList.remove('is-playing'), LOGO_HOLD);
+    }, delay);
+  };
+  playLogo(600);
+  homeLogo.addEventListener('touchstart', () => playLogo(), { passive: true });
+}
