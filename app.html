@@ -115,6 +115,20 @@
       <button id="navMemo" class="band-pill" type="button">Memo</button>
     </nav>
     <a id="homeLogo" class="top-band-home" href="index.html" target="_top" aria-label="umlaut 첫 화면으로 돌아가기"><img class="logo-brand" src="assets/symbols_fulldote_re.png?v=1" alt=""><img class="logo-mark logo-mark-a" src="assets/umlaut_logotype_nodote-18.png" alt=""><img class="logo-mark logo-mark-o" src="assets/umlaut_logotype_nodote-19.png" alt=""><img class="logo-mark logo-mark-u" src="assets/umlaut_logotype_nodote-20.png" alt=""></a>
+    <script>
+      // 로고 두 가지(꽉 찬 점 symbols_fulldote_re · 링 점 symbols_needtoedit02)를 로고를 눌러 새로 열 때마다 번갈아 보여 줍니다.
+      // 고른 쪽은 브라우저에 기억해 두고(umlaut-logo), Shop·Memo로 옮길 때는 바뀌지 않습니다.
+      (() => {
+        const logo = document.getElementById('homeLogo'), brand = logo.querySelector('.logo-brand');
+        let ring = false;
+        try {
+          ring = localStorage.getItem('umlaut-logo') === 'ring';
+          if (localStorage.getItem('umlaut-logo-flip')) { ring = !ring; localStorage.setItem('umlaut-logo', ring ? 'ring' : 'dot'); localStorage.removeItem('umlaut-logo-flip'); }
+        } catch (error) { /* 저장을 쓸 수 없으면 기본 로고 */ }
+        if (ring) brand.src = 'assets/symbols_needtoedit02.png?v=1';
+        logo.addEventListener('click', () => { try { localStorage.setItem('umlaut-logo-flip', '1'); } catch (error) {} });
+      })();
+    </script>
     <!-- 장바구니(Shop 화면, 데스크톱·휴대폰): 아이콘의 빨간 숫자는 담은 개수입니다. -->
     <button id="cartButton" class="cart-button" type="button" aria-label="장바구니" aria-expanded="false" aria-controls="cartPopover">
       <svg viewBox="-0.45 0.25 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4h2.4l2.5 10.8h10.8L20.6 7H5.6"/><circle cx="9" cy="19" r="1.5" fill="currentColor" stroke="none"/><circle cx="16.8" cy="19" r="1.5" fill="currentColor" stroke="none"/></svg>
