@@ -8,8 +8,8 @@ body:not(.is-writing) .top-band {
 body.is-shop .top-band { background: #fff; }
 .top-band-home { display: block; padding: 0; border: 0; background: none; cursor: pointer; }
 .top-band-home:focus-visible { outline: 2px solid #8a8a8a; outline-offset: 4px; }
-/* 로고: symbols_fulldote.png(괄호와 점 두 개)는 그대로 멈춰 있고, 마우스를 올리면 그 안(점 아래)에 a → o → u 순서로 글자가 들어온 뒤 u에서 멈춥니다.
-   글자 그림(umlaut_logotype_nodote-18·19·20)은 같은 비율로 줄여, a의 높이가 로고의 61.6%가 되게 합니다.
+/* 로고: symbols_fulldote_re.png(괄호와 점 두 개)는 그대로 멈춰 있고, 마우스를 올리면 그 안(점 아래)에 a → o → u 순서로 글자가 들어온 뒤 u에서 멈춥니다.
+   글자 그림(umlaut_logotype_nodote-18·19·20)은 같은 비율로 줄여, a의 높이가 로고의 61.6%의 90%(약 55%)가 되게 합니다.
    크기는 --logo-h(로고 높이), 빠르기는 --logo-step(한 글자가 머무는 시간)으로 정합니다. */
 .top-band-home { position: relative; --logo-h: 34px; --logo-step: .28s; width: calc(var(--logo-h) * 765 / 640); height: var(--logo-h); }
 .top-band-home img { display: none; position: absolute; pointer-events: none; }
@@ -19,9 +19,9 @@ body.is-shop .logo-brand, body.is-shop .logo-mark { display: block; filter: inve
 body.is-shop.shop-catalog .logo-brand, body.is-shop.shop-catalog .logo-mark { filter: none; }
 /* 괄호 안의 글자: 가로 가운데, 세로는 점 아래 자리(로고 높이의 56.8%)가 글자의 가운데 */
 .top-band-home .logo-mark { left: 50%; top: calc(var(--logo-h) * .568); opacity: 0; transform: translate(-50%, -50%) scale(.6); transform-origin: 50% 70%; }
-.top-band-home .logo-mark-a { height: calc(var(--logo-h) * .616); }
-.top-band-home .logo-mark-o { height: calc(var(--logo-h) * .616 * 731 / 717); }
-.top-band-home .logo-mark-u { height: calc(var(--logo-h) * .616 * 712 / 717); }
+.top-band-home .logo-mark-a { height: calc(var(--logo-h) * .616 * .9); }
+.top-band-home .logo-mark-o { height: calc(var(--logo-h) * .616 * .9 * 731 / 717); }
+.top-band-home .logo-mark-u { height: calc(var(--logo-h) * .616 * .9 * 712 / 717); }
 /* u: 마지막 글자. 나타날 때는 a·o가 지나간 뒤에, 사라질 때는 곧바로 */
 .top-band-home .logo-mark-u { transition: opacity .28s ease, transform .45s cubic-bezier(.3, 1.35, .45, 1); }
 @keyframes logo-pass {   /* a·o: 잠깐 나타났다 사라집니다 */
